@@ -37,6 +37,63 @@ SSH is assumed.
 | Prisma 7.10.1 runtime with MariaDB adapter | Verified (health/readiness, seed) |
 | Single Node process serving SPA + API | Verified (`npm run build && npm start`) |
 | GoDaddy plan, Node versions, SSH, DB grants, env vars, SSL, cron | **Unknown — waiting for hosting specs** |
+| Phase 2 additions | Two pure-JS packages (`openid-client`, `jose`) and `cookie`; no native modules, no Redis. Sessions, sign-in flows and rate limits live in MariaDB. Outbound HTTPS to `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com` (JWKS) must be allowed from the host. A 15-minute in-process housekeeping timer replaces a cron job |
+
+## Google Workspace sign-in (Phase 2)
+
+Pulse uses "Sign in with Google" (OpenID Connect). It asks only for `openid email profile`; no Gmail, Drive
+or other Google API permission. One OAuth client per environment (staging, production).
+
+1. **Google Cloud project** owned by the ZVKY Workspace (a Workspace super-admin or delegated GCP admin):
+   console.cloud.google.com → create project *ZVKY Pulse*.
+2. **OAuth consent screen** → User type **Internal** (only users of the ZVKY Workspace can even reach the
+   consent step). App name *Pulse*, support e-mail = a ZVKY admin mailbox, logo optional, authorised domain
+   = the Pulse domain (e.g. `zvky.com`). Scopes: `openid`, `.../auth/userinfo.email`,
+   `.../auth/userinfo.profile` — nothing else.
+3. **Credentials → Create OAuth client ID** → *Web application*.
+   - Authorised JavaScript origins: `https://pulse.zvky.com` (and the staging origin, in its own client).
+   - Authorised redirect URI: `https://pulse.zvky.com/api/auth/callback` (exactly `APP_BASE_URL` +
+     `OIDC_REDIRECT_PATH`).
+4. Put the values in the **host's environment settings** (never in Git):
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ALLOWED_DOMAINS` (comma-separated Workspace domains —
+   B-15a, to be supplied by the owner), `APP_BASE_URL=https://pulse.zvky.com`, `SESSION_SECRET`
+   (`openssl rand -base64 48`), `AUTH_MOCK_ENABLED` unset/false, `OIDC_ISSUER` unset.
+   The server refuses to start in production if any of these is missing, if the base URL is not https, or
+   if the mock is enabled.
+5. Rotate the client secret in Google Cloud if it is ever exposed; update the host setting and restart.
+
+If several domains are allowed, Google's account chooser shows all accounts; Pulse still checks the
+Workspace (`hd`) claim and the e-mail domain on the server.
+
+## First administrator (B-22)
+
+1. Before the first start, set `BOOTSTRAP_ADMIN_EMAILS` to the work e-mail of the person who will be the
+   first Super Administrator (comma-separated if a choice of people is wanted; only the **first** to sign in
+   becomes admin). The domain must be in `GOOGLE_ALLOWED_DOMAINS`.
+2. Deploy (the migration sets `meta.admin_bootstrap = 'pending'`), open Pulse, *Sign in with Google* with
+   that account. Pulse creates the account as an active **Super Administrator** and owner of the executive
+   report access list, records `admin.bootstrap` in the audit log and sets the bootstrap to `done`.
+3. Remove `BOOTSTRAP_ADMIN_EMAILS` from the host settings (it is ignored from now on anyway).
+4. In **Users & access**, invite the second administrator (B-06) and the other users, and set their role,
+   permissions, projects, teams and executive-report access. Users sign in with Google once invited; Pulse
+   sends no e-mail, so tell them.
+
+The bootstrap works **once**. Deactivating or demoting administrators later never re-opens it, and the
+last active administrator can be neither deactivated nor demoted.
+
+### Administrator recovery (all administrators locked out)
+
+Only someone with shell access to the server and its environment can do this; it cannot be done from the web.
+
+```bash
+npm run admin:recover -- --email someone@<allowed-domain> --name "Full Name"
+```
+
+This is a **dry run** and prints what would change. Add `--confirm` to apply it. In one transaction it creates
+the account as an *invited* Super Administrator, or promotes and re-activates the existing account, and
+writes an `admin.recovery` audit row attributed to "server console (admin recovery)". The person then signs
+in with Google as usual. Without SSH (shared hosting), run it with the hosting provider's terminal or
+"run script" feature, or ask the developer to do it during a supervised session.
 
 ## Hosting questions (please answer before Phase 8)
 
@@ -86,5 +143,6 @@ SSH is assumed.
 - Quarterly restore test into staging, recorded in `PROGRESS.md`.
 
 ## Verification checklist (per deploy)
-To be written in Phase 8: health endpoints, login, role checks, sample read/write,
+To be written in Phase 8: health endpoints, Google sign-in with an invited account, refusal of an
+uninvited account, sign-out, role checks, sample read/write,
 MIS import dry run, report export, logs clean, backup present.

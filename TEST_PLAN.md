@@ -1,6 +1,6 @@
 # Test Plan
 
-Status: **Strategy v1; Phase 1 suites implemented.**
+Status: **Strategy v1; Phase 1 and Phase 2 suites implemented.**
 
 ## Baseline (Phase 0)
 Handoff reference test run 2026-12-16: **105 people, 0 failures** (see
@@ -15,7 +15,7 @@ Handoff reference test run 2026-12-16: **105 people, 0 failures** (see
 | Synthetic (CI) | Vitest | Synthetic MIS pair (generator in `tests/support/synthetic-mis.ts`, B-12) through the full pipeline vs an independent expectation; legacy equivalence on synthetic seeds 1–5 (local) | Every push |
 | Integration | Vitest + Supertest + MariaDB 10.6 service | Routes, RBAC matrix, transactions, 409 conflicts, activity log rows, import preview/apply, export | Every push |
 | Round-trip | Vitest | Export MIS files → re-import → identical figures (handoff doc 06) | Every push (Phase 5+) |
-| End-to-end | Playwright | Manual acceptance checks 1–16 of handoff doc 10, against the built app with synthetic seed; test-only login stub compiled out of production builds | Push to develop/main |
+| End-to-end | Playwright | Manual acceptance checks 1–16 of handoff doc 10, against the built app with synthetic seed; sign-in through the built-in mock identity provider (`AUTH_MOCK_ENABLED`, refused in production) | Push to develop/main |
 | Security | gitleaks, `npm audit`, manual review | Secrets, dependencies, OWASP | CI + Phase 7 |
 | UAT | Owner + 2 producers on staging, one week in parallel with MIS sheet | Phase 9 |
 
@@ -41,3 +41,27 @@ owner-approved entry in `DECISIONS.md` and updated golden figures. No deployment
 
 Server DB tests need `TEST_DATABASE_URL` (a migrated `_test` database); without it they skip.
 Reference tests skip when `handoff/` is absent (CI), so CI never sees real data.
+
+## Phase 2 results (2026-12-16)
+| Suite | Result |
+|---|---|
+| Unit + integration (`unit` project; auth/permission tests need `TEST_DATABASE_URL`) | **123 passed** — app 14, auth integration 43, auth unit 9, permissions 18, core rules 28, xlsx 4, synthetic 5, seed guard 2 |
+| Reference / legacy equivalence (private) | **25 passed** — baseline unchanged (105 people, 0 failures) |
+| End-to-end (`npm run build && npm run test:e2e`) | **19 passed** — sign-in/refusals 8, administration 6, shell 5 (now signed in); 1 screenshot job skipped unless `SCREENSHOT_DIR` is set |
+| Lint / format / typecheck / build | clean |
+| `npm audit --audit-level=high` | 0 high/critical; 5 moderate (unchanged, see SECURITY.md) |
+
+Security cases covered (Vitest against MariaDB with the mock IdP, plus Playwright in a real browser):
+approved/unapproved domains and consumer accounts; verified/unverified e-mail; invalid OAuth responses
+(audience, issuer, expiry, nonce, signature, missing ID token, wrong state, missing flow cookie, replay,
+provider error); uninvited and deactivated accounts; Google `sub` binding; open-redirect attempts;
+sign-in rate limit; hashed session storage and cookie flags; idle and absolute expiry; session fixation;
+logout and revocation; immediate effect of deactivation and role/permission changes; CSRF token and Origin;
+default permissions per role; individual grants/withholds incl. conflict override; admin-only permissions;
+cross-project and cross-team rules; direct API access without permission; privilege escalation by self and
+by delegated user managers; optimistic locking; one-time and concurrent (6 parallel) bootstrap;
+last-administrator and self-deactivation protection incl. two admins deactivating each other at once;
+audit rows with sanitised values and no secrets; no audit edit API; theme persistence.
+
+E2E tests share one database and run serially (`workers: 1`); `tests/e2e/global-setup.ts` resets the auth
+tables of the `*_test` database first (refuses any other name).

@@ -1,24 +1,45 @@
 # Security
 
-Status: **Design; Phase 1 controls implemented** (see the table at the end). Remaining controls are implemented in Phase 2–3 and reviewed in
-Phase 7. Risk assessment: `docs/phase-0/PHASE0_REPORT.md` §5.
+Status: **Phase 1 and Phase 2 controls implemented** (tables at the end). Remaining controls (write-path
+checks for planning data, uploads) arrive in Phases 3–5 and are reviewed in Phase 7. Risk assessment: `docs/phase-0/PHASE0_REPORT.md` §5.
 
-## Authentication
-- Google Workspace OIDC (authorization code + PKCE + state + nonce) via `openid-client`.
-- Accept only verified emails whose ID-token `hd` claim is an approved domain (B-15),
-  **and** who exist as invited/active rows in `users` (invite-only, A-12).
-- No passwords stored. Backup admin per B-06.
+## Authentication (Phase 2 — implemented)
+- Google Workspace OIDC: authorization code + PKCE (S256) + `state` + `nonce` (`openid-client` 6.9.1). Scopes
+  `openid email profile` only — no Google API permissions; Google access/refresh tokens are discarded.
+- ID token verified: **signature** against Google's JWKS (`jose`), issuer, audience (our client id), expiry
+  (60 s clock tolerance), nonce, `email_verified === true`, and both the `hd` claim and the e-mail domain in
+  `GOOGLE_ALLOWED_DOMAINS` (B-15; configurable, never hard-coded).
+- Invite-only (A-12): the e-mail must belong to an *invited* or *active* user. Deactivated → refused.
+  The stable Google `sub` is bound to the account at first sign-in; a different `sub` for the same e-mail is
+  refused (`identity_mismatch`).
+- Every refusal is audited with outcome `denied`/`failure`; the e-mail is recorded only when its domain is an
+  approved one (no logging of unrelated personal addresses). The user sees a reason category only.
+- No passwords. First administrator via `BOOTSTRAP_ADMIN_EMAILS`, once (B-22); recovery only from the server
+  console (`npm run admin:recover`, audited). Multiple administrators supported (B-06); the last active
+  administrator cannot be deactivated or demoted, and nobody can deactivate themselves.
+- The mock identity provider used in development/tests cannot run in production (config refuses to boot,
+  and the factory throws).
 
-## Sessions
-- Opaque session id in an `httpOnly`, `Secure`, `SameSite=Lax` cookie; data in MariaDB.
-- Regenerate id on login; idle timeout (proposed 8 h) and absolute timeout (proposed 7 d).
-- Logout and admin "deactivate user" destroy all of that user's sessions.
+## Sessions (implemented)
+- Opaque 256-bit random value in an HttpOnly cookie (`__Host-pulse_sid`: Secure, Path=/, SameSite=Lax in
+  production). Only an HMAC-SHA256 of it (keyed with `SESSION_SECRET`) is stored, so a database leak does not
+  reveal usable session ids.
+- A new session id at every sign-in (fixation-safe; any session presented during the callback is destroyed).
+- Idle timeout (default 8 h) and absolute lifetime (default 7 days), both configurable; expired rows are
+  deleted on access and every 15 minutes.
+- Logout, "sign out everywhere", admin "revoke sessions" and deactivation delete the session rows at once.
+- User status, role, permissions and scopes are re-read on **every** request: deactivation, revocation and
+  role/permission changes take effect on the next request.
+- No token in browser storage; the CSRF token lives in page memory only.
 
-## Authorisation
-- Role → permission map in code; checked by middleware **and** inside services.
-- No salary, cost or rate data exists in Pulse (A-15). The restricted dataset is the
-  **executive report**: JSON/PDF/Excel produced only for users on its access list; the
-  access list is changed only by the report owner and every change is logged.
+## Authorisation (implemented for users/admin; enforced for planning data from Phase 3)
+- Permissions = role defaults + per-user grants − per-user withholds; Super Administrator holds all;
+  `settings.manage` is Super-Administrator-only. Project scope (assigned + owned projects) and resource scope
+  (all / own teams). One implementation in `packages/shared/src/permissions.ts`, enforced by server middleware
+  and services; the UI uses it only to hide what would be refused.
+- Delegated user management cannot escalate (P-07). Executive report access is a separate list (B-05).
+- No salary, cost or rate data exists in Pulse (A-15). The restricted dataset is the **executive report**
+  (Phase 6), produced only for users on its access list.
 
 ## Personal data (handoff rules)
 - Never import, store or export resource contact details (e-mail, phone, Skype, desk). The MIS
@@ -47,12 +68,14 @@ Phase 7. Risk assessment: `docs/phase-0/PHASE0_REPORT.md` §5.
 - zod validation on every request body, query and param; reject unknown keys.
 - Prisma parameterised queries; raw SQL only via tagged templates.
 - helmet with strict CSP (self only; Google endpoints for auth redirects).
-- CSRF token required on POST/PUT/PATCH/DELETE; Origin header checked.
+- CSRF: per-session token in `X-CSRF-Token` required on every non-GET request **and** `Origin` must match
+  `APP_BASE_URL` (implemented Phase 2).
 - Uploads: size limit, type and magic-byte check, parsed in memory, never stored in
   web root; spreadsheet export neutralises formula injection.
 
 ## Abuse and integrity
-- Rate limits: auth endpoints strict, API general, uploads strict (DB-backed store).
+- Rate limits (DB-backed, per IP, fixed window): sign-in strict (30/15 min), API general (1200/15 min);
+  uploads strict from Phase 5.
 - Transactions on all multi-row writes; optimistic locking; audit log on every change.
 
 ## Secrets
@@ -80,6 +103,23 @@ Phase 7. Risk assessment: `docs/phase-0/PHASE0_REPORT.md` §5.
 | DB: CHECK constraints, FK RESTRICT (no hard deletes of referenced rows), override audit columns | migration |
 | Seed refuses production `NODE_ENV` and non-`_dev/_test/_local` databases | `prisma/seed/guard.ts` |
 | CI: least-privilege token (`contents: read`), hygiene check, high-severity audit gate, no deploy | `.github/workflows/ci.yml` |
+
+## Phase 2 implemented controls
+| Control | Where |
+|---|---|
+| OIDC with PKCE/state/nonce, JWKS signature check, claim checks, invite-only, `sub` binding | `apps/server/src/auth/oidc.ts`, `services/auth-service.ts` |
+| One-time sign-in flow records (hashed state, 10 min), same-site return path only | `routes/auth.ts`, `auth_flows` |
+| HMAC-stored sessions, rotation at sign-in, idle + absolute expiry, per-request reload of user and access | `auth/session.ts`, `auth/middleware.ts`, `auth/subject.ts` |
+| CSRF token + Origin check on all state-changing API calls | `auth/middleware.ts` |
+| DB-backed rate limits for sign-in and API | `auth/rate-limit.ts` |
+| Permission/scope engine and escalation guards | `packages/shared/src/permissions.ts`, `services/users.ts` |
+| Transactional, versioned user changes; deadlock-safe last-admin protection; one-time bootstrap | `services/users.ts`, `services/auth-service.ts` |
+| Audit of sign-in (success/denied/failure), sign-out, user, role, permission, scope, executive-access, session and admin events, with sanitised before/after values; no edit/delete API | `services/audit.ts` |
+| Mock identity provider refused in production | `config.ts`, `auth/mock-idp.ts` |
+| Production config requires Google client id/secret, allowed domains, `SESSION_SECRET`, https base URL | `config.ts` |
+
+Recommended at deployment (Phase 8): give the application's database user no UPDATE/DELETE on
+`activity_log` where the host allows per-table grants, so audit rows are append-only even at the SQL level.
 
 ## Reporting a vulnerability
 Contact the ZVKY PULSE technical owner (to be named) — do not open a public issue.

@@ -23,7 +23,8 @@ Node.js process: Express (TS)  — serves apps/web/dist and /api
    exports:  ExcelJS (MIS planner + running list, executive Excel), jsPDF + Unicode font (executive PDF)
    ▼
 Prisma 7 Client + @prisma/adapter-mariadb (pure JS driver)  ──►  MariaDB ≥10.6
-Google Workspace OIDC (openid-client) ◄── /api/auth/login, /api/auth/callback
+Google Workspace OIDC (openid-client + jose JWKS check) ◄── /api/auth/login, /api/auth/callback
+(development/tests: same-origin mock provider at /__mock-idp, refused in production)
 ```
 
 ## Packages
@@ -64,9 +65,10 @@ features, salary/cost/rate data.
 | Monorepo, TypeScript project references, ESLint/Prettier, Vitest projects (unit / reference), Playwright | Done |
 | `packages/core` engine port (50 exports) + legacy-equivalence and reference tests | Done |
 | `packages/xlsx` reader | Done (writer arrives with MIS export, Phase 5) |
-| `packages/shared` API types, roles, zod input schemas | Started |
+| `packages/shared` API types, roles, zod input schemas, permission engine | Done for Phase 2 scope |
 | `apps/server`: config (zod), pino logging with redaction, helmet CSP, request ids, error envelope, `/api/health`, `/api/health/ready`, SPA serving, graceful shutdown | Done |
-| Sessions, CSRF, rate limiting, auth, RBAC, services/repositories | Phase 2–3 |
+| Sessions, CSRF, rate limiting, Google OIDC, permission/scope engine, user admin and audit services | Done (Phase 2) |
+| Planning-data services/repositories with write-path permission checks | Phase 3 |
 | `apps/web`: prototype stylesheet and branding, fonts, 8-item nav, date bar, legend, theme toggle, placeholder pages | Done (shell) |
 | Prisma schema + initial migration (16 tables) + synthetic seed | Done |
 | CI (build + test only) | Done |

@@ -21,20 +21,37 @@ CI also runs it on 10.6). Derived from handoff `reference/schema.sql` and doc 03
 ## Tables
 
 ### Access
-**users** — `id INT AI PK`, `email VARCHAR(254) UNIQUE`, `google_sub VARCHAR(64) UNIQUE NULL`,
-`name`, `role ENUM('admin','manager','producer','lead','mis','viewer')`,
-`status ENUM('invited','active','disabled')`, `resource_id → resources NULL` (leads who are on the planner),
-`last_login_at`, `version`, `created_at/by`, `updated_at/by`.
+**users** — `id INT AI PK`, `email VARCHAR(254) UNIQUE`, `google_sub VARCHAR(64) UNIQUE NULL` (stable Google
+subject, stored at first sign-in), `name`, `role ENUM('admin','manager','producer','lead','mis','viewer')`
+(labels: Super Administrator, Management, …), `status ENUM('invited','active','disabled')`,
+`resource_id → resources NULL` (optional link to a studio resource), `resource_scope ENUM('all','teams') NULL`
+(null = role default), `last_login_at`, `deactivated_at/by`, `version`, `created_at/by`, `updated_at/by`.
+Users are application accounts; studio resources (artists) are a separate table and need no login.
 
-**sessions** — `sid VARCHAR(128) PK`, `user_id → users`, `data JSON`, `expires_at DATETIME(3)` (indexed),
-`created_at`, `last_seen_at`, `ip`, `user_agent`.
+**sessions** — `sid CHAR(64) PK` (HMAC-SHA256 of the cookie value; the raw value is never stored),
+`user_id → users` (cascade), `csrf_token`, `expires_at` (absolute), `created_at`, `last_seen_at` (idle
+timeout), `ip`, `user_agent`. Indexes on user, expiry, last seen. Expired rows are deleted on access and by a
+15-minute housekeeping job.
 
-**user_preferences** — `user_id PK → users`, `working_date DATE NULL`, `theme`, `sound BOOL`,
-`chart_style`, `prefs JSON` (other UI choices).
+**auth_flows** — `state_hash CHAR(64) PK`, `nonce`, `code_verifier`, `return_to`, `created_at`, `expires_at`.
+One row per sign-in in progress; deleted on callback (single use) or after 10 minutes.
 
-**report_access** — `user_id PK → users`, `is_owner BOOL`, `granted_by → users`, `granted_at`.
+**user_permissions** — `(user_id, permission) PK`, `effect ENUM('grant','deny')`, `granted_by`, `granted_at`.
+CHECK constraint limits `permission` to the known permission ids.
 
-**rate_limits** — `key VARCHAR(191) PK`, `count INT`, `reset_at DATETIME(3)`.
+**user_project_scopes** — `(user_id, project_id) PK`, `project_id → projects` (RESTRICT), `granted_by/at`.
+
+**user_team_scopes** — `(user_id, team) PK`, `team VARCHAR(64)` (a resource department), `granted_by/at`.
+
+**user_preferences** — `user_id PK → users`, `working_date DATE NULL`, `theme` (Phase 2: saved per user),
+`sound BOOL`, `chart_style`, `prefs JSON` (other UI choices).
+
+**report_access** — `user_id PK → users`, `is_owner BOOL`, `granted_by → users`, `granted_at` (executive
+report access list, B-05).
+
+**rate_limits** — `key VARCHAR(191) PK` (`auth:<ip>`, `api:<ip>`), `count INT`, `reset_at DATETIME(3)`.
+
+**meta** row `admin_bootstrap` — `pending` until the first administrator is bootstrapped, then `done` (B-22).
 
 ### Master data
 **clients** — `id PK`, `name`, `code NULL`, `color CHAR(7)` (CHECK hex), `notes TEXT`,
@@ -91,8 +108,9 @@ lightweight masters; ~30–60 KB), `created_at`.
 
 **activity_log** — `id BIGINT AI PK`, `at DATETIME(3)`, `user_id → users NULL`, `by_name`
 (display name at the time), `action VARCHAR(64)`, `target VARCHAR(255)`, `entity_type`, `entity_id`,
-`old_value TEXT`, `new_value TEXT`, `reason` (e.g. override reason), `request_id`.
-Indexes `(at)`, `(entity_type, entity_id)`, `(user_id)`.
+`old_value TEXT`, `new_value TEXT` (sanitised JSON: secrets, tokens, cookies, nonces and verifiers are
+stripped; capped at 4000 chars), `reason` (e.g. override reason), `outcome ENUM('success','failure','denied')`
+(Phase 2), `request_id`. Indexes `(at)`, `(entity_type, entity_id)`, `(user_id)`, `(action)`.
 Append-only: the app DB user gets no UPDATE/DELETE on this table where hosting allows separate grants.
 
 **meta** — `key PK`, `value` — holds `data_version` (incremented in every write transaction, drives
@@ -111,6 +129,12 @@ pipeline and stores it. Refuses unless `NODE_ENV` is development/test **and** th
 ## Known quirk
 `prisma migrate diff` may report a spurious `MODIFY prefs JSON NULL` on `user_preferences` (MariaDB JSON
 introspection). Harmless; never edit the applied migration to silence it.
+
+## Migrations
+| Migration | Phase | Content |
+|---|---|---|
+| `20261216064901_init` | 1 | All Phase 1 tables, enums, indexes, CHECK constraints, FK RESTRICT |
+| `20261216071504_auth_and_permissions` | 2 | `users.resource_scope/deactivated_at/deactivated_by`; `sessions` reworked (`sid CHAR(64)` HMAC, `csrf_token`, no `data` column, `last_seen_at` index — the table has never held rows in any environment); new `auth_flows`, `user_permissions` (+ CHECK on permission ids), `user_project_scopes`, `user_team_scopes`; `activity_log.outcome` + action index; inserts `meta.admin_bootstrap = 'pending'`. Forward-only; applied cleanly to MariaDB 10.6 (CI) and 10.11 (local) |
 
 ## Workflow
 - Local: `prisma migrate dev` → commit migration + schema.

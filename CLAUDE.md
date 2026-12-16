@@ -84,7 +84,8 @@ as a data store, any runtime dependency on Claude or another AI API.
    duplicate them for UX only.
 7. **Every write** goes through a service function that: validates input (zod),
    checks the role, runs in a DB transaction, checks the row `version` (optimistic
-   locking), and writes an `audit_log` row in the same transaction.
+   locking), and writes an `activity_log` row in the same transaction (`services/audit.ts` `writeAudit`,
+   sanitised values; outcome success/failure/denied).
 8. **Migrations are forward-only** in production (`prisma migrate deploy`). Never
    run `migrate dev`, `db push` or `migrate reset` against staging/production.
    Never edit a migration that has been applied anywhere shared.
@@ -103,6 +104,19 @@ as a data store, any runtime dependency on Claude or another AI API.
 - Imports never overwrite fields a user edited (`edited` map) and keep manual ranges.
 - Colours are fixed: booked green, idle red, training orange, leave grey; no client may use
   red/orange. Nav stays at 8 items.
+
+## Auth and permissions (Phase 2) — do not weaken
+- Permission checks use `packages/shared/src/permissions.ts` (`can`, `canEditBooking`, `canOverrideConflict`,
+  `canEditLeave`, `canManageUser`) on the **server**: `requireAuth` / `requirePermission` middleware plus checks
+  inside services. The UI only hides what the server would refuse. Access is reloaded on every request.
+- Every non-GET `/api` call needs `X-CSRF-Token` + matching `Origin`. Never add a state-changing GET.
+- Conflict override (B-21) needs `bookings.override` **and** edit rights, explicit confirmation, a reason and an
+  audit row with the original conflict and resulting allocation. Off by default for producers and leads.
+- Never store Google access/refresh tokens; never log session ids, CSRF tokens, nonces, verifiers or secrets
+  (`sanitize` in `services/audit.ts` drops them; keep it that way).
+- Never hard-code domains, e-mails or names. First admin only via `BOOTSTRAP_ADMIN_EMAILS` (B-22).
+- The mock identity provider (`AUTH_MOCK_ENABLED`) is for dev/tests only and must stay refused in production.
+- Users (logins) and resources (studio people) are separate tables; link via `users.resource_id` only.
 - No hard deletes of people or projects (deactivate / close).
 
 ## Repository layout
@@ -119,7 +133,7 @@ tests/synthetic/   CI-safe pipeline tests on synthetic MIS data
 tests/reference/   PRIVATE real-data tests: baseline + legacy equivalence (skip without handoff/)
 tests/e2e/         Playwright suites against the built app
 scripts/           fixtures, repo hygiene check; later build, backup, restore, deploy helpers
-docs/              phase reports (docs/phase-0, docs/phase-1 incl. screenshots)
+docs/              phase reports (docs/phase-0, docs/phase-1, docs/phase-2 incl. screenshots)
 .github/workflows/ ci.yml (build + test only); deploy workflows arrive in Phase 8
 handoff/           LOCAL ONLY, git-ignored: unpacked handoff package
 ```
@@ -149,9 +163,12 @@ npm run db:migrate:dev      local only (needs SHADOW_DATABASE_URL)
 npm run db:migrate:deploy   staging/production (forward-only)
 npm run db:seed [-- --reset] local/test only (DB name must end _dev/_test/_local)
 bash scripts/check-repo-hygiene.sh   confidential-file check (also in CI)
+npm run admin:recover -- --email x@domain --name "N" [--confirm]   server-console admin recovery
 ```
 
 Server DB integration tests run only when `TEST_DATABASE_URL` is set (a migrated `_test` database).
+E2E also needs it (or `E2E_DATABASE_URL`): it resets that database's auth tables and signs in through the mock
+identity provider. Local sign-in without Google: see `.env.example` (mock section).
 Before every commit: grep the staged diff for real names from the handoff (keep a local, git-ignored
 name list outside the repo, e.g. in the session scratchpad).
 

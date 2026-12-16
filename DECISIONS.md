@@ -9,23 +9,23 @@ file — use roles and "Client A/B".
 
 | ID | Decision | Status |
 |---|---|---|
-| A-01 | React + TypeScript + Vite frontend | Provisional |
-| A-02 | Node.js + Express backend | Provisional |
-| A-03 | MariaDB is the production database and, after go-live, the source of truth; MIS import/export retained | Provisional |
-| A-04 | Modular monolith; one Node.js app serves frontend and API | Provisional |
+| A-01 | React + TypeScript + Vite frontend | Approved (owner, Phase 2 authorisation) |
+| A-02 | Node.js + Express backend | Approved (owner, Phase 2 authorisation) |
+| A-03 | MariaDB is the production database and, after go-live, the source of truth; MIS import/export retained | Approved (owner, Phase 2 authorisation) |
+| A-04 | Modular monolith; one Node.js app serves frontend and API | Approved (owner, Phase 2 authorisation) |
 | A-05 | GitHub private repo; GitHub-based deployment to GoDaddy | Provisional |
-| A-06 | MariaDB-backed sessions | Provisional |
-| A-07 | Server-side RBAC | Provisional |
+| A-06 | MariaDB-backed sessions | Approved (owner, Phase 2 authorisation) |
+| A-07 | Server-side RBAC | Approved (owner, Phase 2 authorisation) |
 | A-08 | No Redis, Docker or microservices unless technically necessary | Provisional |
-| A-09 | Reuse the existing PulseCore calculation engine | Provisional |
-| A-10 | Prisma 7 — **only if** compatible with the actual GoDaddy Node/MariaDB versions; do not lock to an incompatible runtime | Provisional |
+| A-09 | Reuse the existing PulseCore calculation engine | Approved (owner, Phase 2 authorisation) |
+| A-10 | Prisma 7 — **only if** compatible with the actual GoDaddy Node/MariaDB versions; do not lock to an incompatible runtime | Approved subject to hosting compatibility |
 | A-20 | Runtime: prefer Node.js 24 LTS or 22 LTS; never an end-of-life Node for production | Approved |
 | A-21 | Excel: no library version with known unresolved high-severity vulnerabilities; never bypass network/security restrictions; pin versions and verify integrity; run import-equivalence tests | Approved |
 | A-22 | Original JavaScript engine kept as the regression reference (private handoff workspace); port incrementally, no unnecessary rewrite or optimisation; automated equivalence tests between the two engines | Approved |
-| A-11 | Internal app only; no client or freelancer access in v1 | Provisional |
-| A-12 | Accounts invite-only / administrator-approved | Provisional |
+| A-11 | Internal app only; no client or freelancer access in v1 | Approved (owner, Phase 2 authorisation) |
+| A-12 | Accounts invite-only / administrator-approved | Approved (owner, Phase 2 authorisation) |
 | A-13 | Desktop-first responsive, tablet supported | Provisional |
-| A-14 | Preserve the existing Pulse UI/UX, branding and functionality | Provisional |
+| A-14 | Preserve the existing Pulse UI/UX, branding and functionality | Approved (owner, Phase 2 authorisation) |
 | A-15 | No salary, cost, billing-rate or financial modules (none exist in the spec — confirmed out of scope by handoff doc 01) | Provisional |
 | A-16 | Historical data migration reviewed after the handoff audit → see B-10, B-16 | Provisional |
 | A-17 | Prototype vs spec conflicts are documented and decided by the owner | Approved |
@@ -43,6 +43,9 @@ file — use roles and "Client A/B".
 | B-09 | **Do not retain original MIS workbooks.** Keep only: original filename, size, SHA-256 checksum, import date/time, importing user, status, processed record counts, validation errors, conflict-resolution history and relevant sanitised snapshots. Temporary uploads are deleted after processing **including failed imports**. Personal phone numbers and e-mail addresses from MIS files are never persisted. (Resolves X9.) | Approved | Phase 1 (schema: `imports` holds metadata only; reader works in memory), Phase 5 |
 | B-12 | **Synthetic or thoroughly anonymised MIS fixtures** approved: replace names, employee IDs, client and project names consistently across files; remove contact information, hidden content and metadata; preserve structure. No confidential commercial allocation data committed without approval. The real-data reference test stays a **private local test**. Phase 1 uses a fully synthetic generator (no real data derived at all). | Approved | Phase 1 |
 | B-15 | **Google Workspace OAuth/OIDC** with administrator-approved accounts. Allowed domains configurable (`GOOGLE_ALLOWED_DOMAINS`, later also an admin setting). Exact domains to be supplied by the owner. No external clients or freelancers in v1. | Approved (domains pending) | Phase 2 |
+| B-21 | **Booking-conflict override** is a per-user permission (`bookings.override`) granted explicitly by an administrator; **off by default** for producers and leads. Using it (Phase 3) needs explicit confirmation and a mandatory reason, and records the original conflict, resulting allocation, user and timestamp in an audit row. Checked on the server on every request, so revocation is immediate. Phase 2 delivers the permission infrastructure only | Approved (owner, Phase 2 authorisation) | Phase 2 (permission), Phase 3 (workflow) |
+| B-22 | **First administrator** from secure server configuration (`BOOTSTRAP_ADMIN_EMAILS`), verified through Google sign-in, only before any administrator was provisioned, concurrency-safe, transactional, audited, disabled for good after success (not re-opened by later deactivations); last active administrator cannot be removed or demoted; setup and recovery documented (`DEPLOYMENT.md`) | Approved | Phase 2 |
+| B-23 | Roles: Super Administrator, Management, Producer, Lead, MIS, Viewer with individually configurable permissions and project/resource scopes, enforced on the backend; users are separate from studio resources with an optional link | Approved | Phase 2 |
 | B-20 | Authorised ZVKY logos, icons and Pulse branding may be committed. Prototype files containing real employee/client data may not. | Approved | Phase 1 (`apps/web/src/assets`, metadata stripped) |
 
 ### Principles for discrepancies (owner, 2026-12-16)
@@ -69,19 +72,47 @@ file — use roles and "Client A/B".
 | T-10 | Ported engine is checked against the original `app.js` engine ("legacy oracle") on identical inputs, plus the reference test | Implemented (Phase 1) |
 | T-11 | Express 5, zod, helmet, pino; `openid-client` from Phase 2 | Implemented (Phase 1, except OIDC) |
 | T-12 | Build in GitHub Actions; deploy a built artefact (no build on the host) | Proposed — depends on hosting |
-| T-13 | **Excel reading uses ExcelJS 4.4.0** through `@pulse/xlsx`, a small adapter that exposes exactly the SheetJS API subset the engine uses (`SheetNames`, `Sheets`, `!ref`, `sheet_to_json` with `header:1/raw/defval/blankrows`, `decode_range`, `encode_cell`, cell fill `s.fgColor.rgb`). Formula cells return cached results; dates become 1900 serials; reading is in memory with a size limit and zip-signature check. Verified: reproduces the 2026-12-08 reference baseline exactly and is identical to the original engine + SheetJS on both real MIS pairs. ExcelJS's vulnerable transitive packages are pinned by npm `overrides` (`unzipper` 0.12.5, `uuid` 11.1.1). Writing (Phase 5) also uses ExcelJS. | Implemented (Phase 1) — owner to confirm |
+| T-13 | **Excel reading uses ExcelJS 4.4.0** through `@pulse/xlsx`, a small adapter that exposes exactly the SheetJS API subset the engine uses (`SheetNames`, `Sheets`, `!ref`, `sheet_to_json` with `header:1/raw/defval/blankrows`, `decode_range`, `encode_cell`, cell fill `s.fgColor.rgb`). Formula cells return cached results; dates become 1900 serials; reading is in memory with a size limit and zip-signature check. Verified: reproduces the 2026-12-08 reference baseline exactly and is identical to the original engine + SheetJS on both real MIS pairs. ExcelJS's vulnerable transitive packages are pinned by npm `overrides` (`unzipper` 0.12.5, `uuid` 11.1.1). Writing (Phase 5) also uses ExcelJS. | **Approved** (owner, Phase 2 authorisation) |
 | T-14 | Prisma CLI's transitive `effect` pinned to 3.22.6 by `overrides` (GHSA-7589-6fvf-x4pw, high, fixed > 3.22.0). Dev/migration tooling only. | Implemented |
 | T-15 | Allocation order is persisted (`allocations.seq`): the engine is order-sensitive (with a double booking the first range keeps the day's status), so a person's list is stored and returned in exactly the engine's order | Implemented (schema) |
 | T-16 | Relations from `allocations` and `projects` use `ON UPDATE RESTRICT` / `ON DELETE RESTRICT` (MariaDB forbids CHECK constraints on columns of FKs with cascading actions, and Restrict also enforces "no hard deletes" at the database level) | Implemented |
-| T-17 | The SPA uses path routes (`/dashboard`, `/bookings`, …) instead of the prototype's `#/` hash routes; the server falls back to `index.html` for non-API paths | Implemented |
-| T-18 | Theme (light/dark) follows the OS and is toggled in memory in Phase 1; persisted per user in `user_preferences` from Phase 2. Browser storage is not used | Implemented |
+| T-17 | The SPA uses path routes (`/dashboard`, `/bookings`, …) instead of the prototype's `#/` hash routes; the server falls back to `index.html` for non-API paths | **Approved** (owner, Phase 2 authorisation) |
+| T-18 | Theme (light/dark) follows the OS until the user chooses; the choice is saved per user in `user_preferences.theme` (`PUT /api/me/preferences`) and applied at sign-in. Browser storage is not used | **Approved**; implemented Phase 2 |
 | T-19 | Vite 8 (required by `@vitejs/plugin-react` 6), React 19, TypeScript 6.0 (typescript-eslint does not support TS 7 yet), Vitest 5, Playwright 1.63 | Implemented |
 | T-20 | `packages/core/src` is excluded from Prettier and has relaxed lint rules so the port stays line-comparable with the original engine | Implemented |
+| T-21 | OIDC with `openid-client` 6.9.1: authorization code + PKCE (S256) + `state` + `nonce`, scopes `openid email profile` only, `prompt=select_account`, `hd` hint when one domain is configured. The ID token's **signature** is additionally verified with `jose` 6.3.1 against the provider's JWKS (RS256, issuer, audience, expiry, 60 s clock tolerance), because openid-client does not re-verify signatures of tokens received directly from the token endpoint. No Google access/refresh token is stored | Implemented (Phase 2) |
+| T-22 | Claims accepted only if `email_verified === true`, the `hd` claim **and** the e-mail domain are both in `GOOGLE_ALLOWED_DOMAINS`, and the account exists in `users` (invited/active). Identity key = Google `sub` (stored on first sign-in); a known e-mail presenting a different `sub` is refused (`identity_mismatch`) | Implemented |
+| T-23 | Sign-in flow state lives in `auth_flows` (SHA-256 of `state` as key; nonce, PKCE verifier, return path; 10 min, single use, deleted on callback) plus a short-lived `pulse_auth` cookie holding the state. Return path restricted to same-site, non-API paths (no open redirect) | Implemented |
+| T-24 | Sessions: 32 random bytes in an HttpOnly cookie (`__Host-pulse_sid`, Secure, SameSite=Lax, Path=/ in production; `pulse_sid` over plain http in development); the database stores only HMAC-SHA256(`SESSION_SECRET`, value). New id at every sign-in (fixation-safe). Idle timeout `SESSION_IDLE_TIMEOUT_MINUTES` (480) and absolute lifetime `SESSION_ABSOLUTE_TIMEOUT_HOURS` (168). User, role, permissions and scopes are re-read from the database on **every** request, so revocations and role changes apply at once | Implemented |
+| T-25 | CSRF: per-session random token returned by `GET /api/me`, required in `X-CSRF-Token` on every non-GET API request (timing-safe compare) **and** `Origin` must equal `APP_BASE_URL`'s origin | Implemented |
+| T-26 | Rate limiting in MariaDB (`rate_limits`, fixed window, upsert): sign-in starts per IP (`RATE_LIMIT_AUTH_MAX` per `RATE_LIMIT_WINDOW_MINUTES`) and all API calls per IP (`RATE_LIMIT_API_MAX`). No Redis (A-08) | Implemented |
+| T-27 | Mock identity provider for local development and automated tests (`AUTH_MOCK_ENABLED`), mounted at `/__mock-idp` on the same origin. The server refuses to start with it when `NODE_ENV=production` (config check) and the mock factory itself throws in production. Production also requires the Google issuer | Implemented |
+| T-28 | Permission model: role defaults + per-user **grants** and **withholds** (`user_permissions`); Super Administrator always holds every permission; `settings.manage` is Super-Administrator-only; resource scope `all`/`teams` (lead default `teams`); project scope = explicitly authorised projects ∪ projects the user produces/leads. One shared implementation (`packages/shared/src/permissions.ts`) used by the server for enforcement and by the UI for display | Implemented |
+| T-29 | Concurrency for user administration: optimistic `version` on `users`; last-administrator checks lock the target row **and** all active administrators in id order (`SELECT … FOR UPDATE`), so two admins deactivating each other can never leave zero admins; a deadlock/lock timeout becomes HTTP 409 | Implemented |
+| T-30 | First-admin bootstrap (B-22): `BOOTSTRAP_ADMIN_EMAILS` is honoured only while `meta.admin_bootstrap = 'pending'` (set by the migration). The first successful bootstrap locks that row (`FOR UPDATE`), creates the admin, makes them executive-report owner, sets `done` and writes `admin.bootstrap` — all in one transaction. Later admin loss never re-opens it; recovery is the server-console command `npm run admin:recover` (audited as `admin.recovery`) | Implemented |
 
 Known tooling quirk: `prisma migrate diff --from-migrations --to-schema` reports a spurious
 `ALTER TABLE user_preferences MODIFY prefs JSON NULL` on MariaDB (JSON is an alias of LONGTEXT with a CHECK
 constraint, which Prisma introspects inconsistently). The column is identical; ignore it, and never "fix" it
 by editing the applied migration.
+
+## Phase 2 interpretations awaiting owner confirmation
+
+These are choices Phase 2 had to make to implement the approved rules. They are implemented as described
+and are each easy to change; please confirm or correct.
+
+| ID | Interpretation | Why |
+|---|---|---|
+| P-01 | Role names map to the existing stored codes: Super Administrator = `admin`, Management = `manager` (labels only; codes unchanged) | Keeps the Phase 1 schema and the handoff role codes |
+| P-02 | Management defaults: view studio, idle analysis, management reports — **no editing** by default (owner: "do not automatically grant unrestricted editing permissions"). Executive report access only via the separate list | Owner instruction |
+| P-03 | Default permissions per role as in the matrix in `docs/phase-2/PHASE2_REPORT.md` §4 (MIS: bookings incl. any project, leave, resource master, import/export/reconcile; Producer: bookings on assigned projects, leave, clients & projects; Lead: bookings on assigned projects within their teams, leave; Viewer: view only) | Derived from handoff doc 07 + B-03/B-04 |
+| P-04 | A "team" is a resource **department** (`resources.dept`, plus the departments list in settings) | No other team concept exists in the handoff data |
+| P-05 | A booking **without a project** (client-level, historical — principle 5) can be edited only with `bookings.edit_any` (Admin, MIS by default), because it cannot be tied to anyone's assigned projects | Avoids inventing project mappings |
+| P-06 | Any administrator can grant/remove executive report access (the report **owner** — the bootstrap admin — cannot lose it) | B-05 "separately configurable"; owner role from prototype |
+| P-07 | A user with delegated `users.manage` (not a Super Administrator) cannot change administrators or themselves, create administrators, change executive access, delegate `users.manage`, or grant permissions they do not hold | Prevents privilege escalation |
+| P-08 | Idle analysis (`idle.view`) defaults to Super Administrator and Management only, as written in doc 07, until X5 is decided (it can be granted per user). No screen uses it before Phase 4 | X5 not yet decided |
+| P-09 | Administrators cannot deactivate their own account (another administrator must) | Avoids accidental lock-out |
+| P-10 | Users are told about their invitation by the administrator; Pulse sends no e-mail (no mail service in scope) | No e-mail infrastructure approved |
 
 ## Open business decisions
 
@@ -95,13 +126,11 @@ by editing the applied migration.
 | B-11 | Half-day leave: keep "counts as working" (engine) or count as 0.5? | Owner | Phase 4 |
 | B-13 | Decide the discrepancy matrix below (X1–X12) | Owner | see matrix |
 | B-14 | 2027 national holidays and official job titles from HR | Owner / HR | Phase 4 |
-| B-15a | The exact Google Workspace domain list | Owner | Phase 2 |
 | B-16 | Go-live data: import the latest MIS pair (handoff recommendation) or migrate the prototype seed? | Owner | Phase 9 |
 | B-17 | Is `pulse.zvky.com` confirmed; who controls DNS? Staging subdomain wanted? | Owner | Phase 8 |
 | B-18 | Backup expectations (acceptable data loss / downtime) and off-server backup location | Owner | Phase 8 |
 | B-19 | Data retention for activity log, import records and departed staff | Owner | Phase 6 |
-| B-21 | Phase 2: may an administrator also grant a Lead/Producer the "override conflicts" permission per person (B-03/X7)? Proposed: yes, as an explicit per-user permission flag, off by default | Owner | Phase 2 |
-| B-22 | Phase 2: bootstrap of the first administrator — proposed: `BOOTSTRAP_ADMIN_EMAILS` environment variable read only while no admin exists | Owner | Phase 2 |
+| B-15a | (still open) The exact Google Workspace domain list — sign-in in production stays impossible until it is set | Owner | Phase 8 |
 
 ## Prototype vs specification discrepancy matrix (X1–X12)
 
@@ -114,9 +143,9 @@ which keeps the prototype behaviour everywhere (rule 5). The column shows when a
 | X2 | Deleting projects | Hard delete; existing bookings become client-level | Doc 07: projects are never hard-deleted | **No hard delete.** "Close" (status Closed + closed_by/at) replaces Delete; bookings keep their project link; closed projects are hidden from pickers but stay in history and reports. DB enforces it (FK RESTRICT) | Producers use Close instead of Delete; nothing is lost | No — Phase 3 |
 | X3 | Inactive person who has an exit date | Stays active until the exit date | Doc 04: Inactive ⇒ Not active | **Keep the engine** (exit date wins; without an exit date Inactive ⇒ Not active). Show the exit date clearly on the person | Leavers still count until their last day, which matches how MIS plans notice periods | No — Phase 3 |
 | X4 | "Upcoming" status | No effect; only the joining date matters | Status listed in the spec without a stated effect | **Keep**: the joining date drives availability; "Upcoming" is a label. Document it in the tutorial | None | No — Phase 3 |
-| X5 | Idle analysis access | Visible to everyone | Doc 07 lists it as a Manager ability, but also says Producers/Leads view everything except the executive report | **Visible to every signed-in role** (read-only); only actions are role-restricted | Producers and leads can find idle people to book (consistent with B-04) | No — Phase 2 (matrix) |
+| X5 | Idle analysis access | Visible to everyone | Doc 07 lists it as a Manager ability, but also says Producers/Leads view everything except the executive report | **Visible to every signed-in role** (read-only); only actions are role-restricted | Producers and leads can find idle people to book (consistent with B-04) | Open — Phase 2 ships `idle.view` for Admin/Management only (P-08), grantable per user; decide before Phase 4 |
 | X6 | "Set day status" | Exists (quick per-day status edit) | Not described in the screens spec | **Keep** (approved prototype functionality), subject to the same permissions and audit as any booking edit | None | No — Phase 4 |
-| X7 | Conflict override | Anyone can choose "Keep both" | Brief: "override if authorised" | **Override requires explicit permission** (admins/managers; Leads and Producers only if granted — B-03, B-21). Every override stores user, timestamp and mandatory reason (`allocations.override_by/at/reason`, enforced by a CHECK constraint) and an audit row | Some users must ask a manager to double-book; overrides become traceable | No — Phase 2 (permission) / Phase 3 (flow) |
+| X7 | Conflict override | Anyone can choose "Keep both" | Brief: "override if authorised" | **Override requires explicit permission** (admins/managers; Leads and Producers only if granted — B-03, B-21). Every override stores user, timestamp and mandatory reason (`allocations.override_by/at/reason`, enforced by a CHECK constraint) and an audit row | Some users must ask a manager to double-book; overrides become traceable | Permission part **resolved by B-21** (Phase 2); the override workflow is built in Phase 3 |
 | X8 | Product name and nav | "Pulse", 8 nav items | Earlier "simplify" feedback asked for "ZVKY Forge" and a shorter nav | **Prototype wins**: "Pulse", 8 items (as built in the Phase 1 shell) | None | No — confirm |
 | X9 | Keeping raw MIS files | Not applicable (browser only) | Doc 09: keep every imported workbook as audit trail; docs 03/05: never store contact data | **Resolved by B-09**: metadata, checksum, counts, errors, decisions and sanitised snapshots only; temp files deleted, also on failure | No contact data at rest; re-import needs the original file from MIS | Resolved |
 | X10 | Executive report lock | Report locked to named roles | Doc 07: report restricted | **Accept**: the lock protects the report artefact; underlying figures stay visible per role. Access via configurable `report_access` (B-05) | None | No — Phase 6 |
