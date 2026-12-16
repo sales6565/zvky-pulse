@@ -1,0 +1,77 @@
+# Continuous integration: build and test only. No deployment happens from this workflow
+# (deployment workflows are added in Phase 8 once the GoDaddy environment is confirmed).
+name: CI
+
+on:
+  push:
+    branches: [main, develop, 'feature/**', 'claude/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # Oldest supported MariaDB (10.6 LTS) and the version used for local development.
+        mariadb: ['10.6', '10.11']
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-only
+          MARIADB_DATABASE: pulse_test
+          MARIADB_USER: pulse_ci
+          MARIADB_PASSWORD: ci-only
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      # Throwaway CI database credentials (not secrets): the service exists only for this job.
+      DATABASE_URL: mysql://pulse_ci:ci-only@127.0.0.1:3306/pulse_test
+      TEST_DATABASE_URL: mysql://pulse_ci:ci-only@127.0.0.1:3306/pulse_test
+      NODE_ENV: test
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Repository hygiene (no confidential files tracked)
+        run: bash scripts/check-repo-hygiene.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - name: Dependency audit (fail on high/critical)
+        run: npm audit --audit-level=high
+      - run: npm run db:generate
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+
+      - name: Apply migrations to the CI database (forward-only, as in production)
+        run: npm run db:migrate:deploy
+      - name: Seed synthetic data (proves the seed and guard work on a _test database)
+        run: npm run db:seed
+
+      - name: Unit and integration tests (private reference tests skip without the handoff package)
+        run: npm test
+
+      - run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: npm run test:e2e
