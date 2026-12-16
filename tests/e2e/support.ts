@@ -28,8 +28,9 @@ export function watchConsole(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
-    // A 401/403 from the API is an expected outcome in the access tests, not a page error.
-    if (m.type() === 'error' && !/status of 40[13]/.test(m.text())) errors.push(m.text());
+    // 401/403 (access tests), 409 (confirmation needed / stale) and 422 (refused input) are expected API
+    // outcomes that the UI handles, not page errors.
+    if (m.type() === 'error' && !/status of (40[139]|422)/.test(m.text())) errors.push(m.text());
   });
   return errors;
 }

@@ -14,8 +14,6 @@ export const NAV: ReadonlyArray<{ key: string; label: string; icon: IconName }> 
 
 /** Sub-pages highlight their parent nav item (prototype NAV_OF). */
 export const NAV_OF: Record<string, string> = {
-  resource: 'resources',
   lists: 'resources',
-  project: 'projects',
-  client: 'projects',
+  clients: 'projects',
 };

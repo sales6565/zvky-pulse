@@ -20,6 +20,11 @@ import {
 } from './pages/auth/Gate';
 import { NotFound } from './pages/NotFound';
 import { PAGES, Placeholder } from './pages/Placeholder';
+import { StudioProvider } from './data/studio';
+import { ListsPage } from './pages/planning/ListsPage';
+import { ClientPage, ProjectPage, ProjectsPage } from './pages/planning/ProjectsPage';
+import { ResourcePage } from './pages/planning/ResourcePage';
+import { ResourcesPage } from './pages/planning/ResourcesPage';
 
 /** Signed-in layout: header, permission-aware nav and the page. Anyone else is sent to the right gate screen. */
 function Protected() {
@@ -51,12 +56,20 @@ function Protected() {
       <div className="shell">
         <Nav />
         <main id="main" tabIndex={-1}>
-          <Outlet />
+          <StudioProvider>
+            <Outlet />
+          </StudioProvider>
         </main>
       </div>
     </>
   );
 }
+
+/** Phase 3 screens; the other nav items stay placeholders until their phase. */
+const BUILT: Record<string, () => ReactNode> = {
+  resources: () => <ResourcesPage />,
+  projects: () => <ProjectsPage />,
+};
 
 /** Page-level permission gate (UX only; the API enforces the same permission). */
 function Need({ perm, children }: { perm: Permission | null | undefined; children: ReactNode }) {
@@ -102,10 +115,20 @@ export function App() {
               path={n.key}
               element={
                 <Need perm={NAV_PERMISSION[n.key]}>
-                  <Placeholder {...PAGES[n.key]!} />
+                  {BUILT[n.key]?.() ?? <Placeholder {...PAGES[n.key]!} />}
                 </Need>
               }
             />
+          ))}
+          {(
+            [
+              ['resources/:id', <ResourcePage key="r" />],
+              ['lists', <ListsPage key="l" />],
+              ['projects/:id', <ProjectPage key="p" />],
+              ['clients/:id', <ClientPage key="c" />],
+            ] as const
+          ).map(([path, el]) => (
+            <Route key={path} path={path} element={<Need perm="studio.view">{el}</Need>} />
           ))}
           <Route
             path="admin/users"

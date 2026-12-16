@@ -480,7 +480,10 @@ export async function entityHistory(db: Db, entityType: 'client' | 'project', id
   return rows.map((r) => ({
     id: String(r.id),
     at: r.at.toISOString(),
-    by: r.byName,
+    byName: r.byName,
+    userId: r.userId,
+    entityType: r.entityType,
+    entityId: r.entityId,
     action: r.action,
     outcome: r.outcome,
     target: r.target,

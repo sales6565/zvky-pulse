@@ -395,7 +395,10 @@ export async function resourceHistory(db: Db, id: string, limit = 200) {
   return rows.map((r) => ({
     id: String(r.id),
     at: r.at.toISOString(),
-    by: r.byName,
+    byName: r.byName,
+    userId: r.userId,
+    entityType: r.entityType,
+    entityId: r.entityId,
     action: r.action,
     outcome: r.outcome,
     target: r.target,

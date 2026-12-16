@@ -36,14 +36,14 @@ async function main() {
   if (domains.length && !domains.includes(email.split('@')[1]!))
     throw new Error('The e-mail is not in GOOGLE_ALLOWED_DOMAINS; that person could not sign in.');
   if (!process.argv.includes('--confirm')) {
-    console.log(`Dry run: would make ${email} a Super Administrator. Re-run with --confirm.`);
+    process.stdout.write(`Dry run: would make ${email} a Super Administrator. Re-run with --confirm.\n`);
     return;
   }
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set.');
   const db = createDb(process.env.DATABASE_URL);
   try {
     await recoverAdmin(db, email, name);
-    console.log(`${email} is now a Super Administrator. They can sign in with Google.`);
+    process.stdout.write(`${email} is now a Super Administrator. They can sign in with Google.\n`);
   } finally {
     await db.$disconnect();
   }
