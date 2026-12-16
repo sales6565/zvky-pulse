@@ -125,17 +125,57 @@ implemented as described, are each easy to change, and await confirmation.
 | P-09 | Administrators cannot deactivate their own account (another administrator must) | Avoids accidental lock-out |
 | P-10 | **Approved 2026-12-16** — Users are told about their invitation by the administrator; Pulse sends no e-mail (no mail service in scope) | No e-mail infrastructure approved |
 
+## Phase 3 authorisation — decisions approved (owner message, 2026-12-16)
+
+All X1–X12 discrepancies and P-01…P-10 interpretations are now decided. Where a decision differs from the
+matrix recommendation below, this section wins.
+
+| ID | Approved decision | Where |
+|---|---|---|
+| X1 | Keep the prototype behaviour. Internal work that clashes with client work shows the conflict and needs explicit confirmation; client bookings are never removed silently. **Replace** needs edit rights on every affected booking; **keep both** needs `bookings.override` when the engine finds a conflict. Training keeps its engine behaviour (it replaces what is under it) but every destructive change made through Pulse is permission-checked, confirmed and audited. The engine is not changed. | Phase 3 server, Phase 4 grid |
+| X2 | Projects are never hard-deleted: close, archive and authorised reopen. Closed and archived projects are excluded from new booking selections. History and audit kept. | Phase 3 |
+| X3 | Keep the engine: a future exit date keeps the person available up to and including that date ("Leaving on" indicator). **New bookings after the exit date are refused.** Inactive without an exit date is outside current and future capacity. Historical calculations unchanged. | Phase 3 |
+| X4 | The joining date drives availability. Upcoming people can be booked from their joining date, never before; "Upcoming" is shown clearly. | Phase 3 |
+| X5 | Idle analysis is visible to **all signed-in users**, read-only, with no HR or contact data. Interface in Phase 4. (Replaces P-08.) | Phase 3 defaults, Phase 4 UI |
+| X6 | Keep "Set day status". The server checks permission for every affected booking, returns the bookings it would remove or change, needs confirmation when client work is affected, saves in one transaction and audits before/after. It cannot bypass project or team limits. | Server Phase 3, grid UI Phase 4 |
+| X7 | Override off by default for producers, leads **and MIS**; granted explicitly by administrators; confirmation and a reason of **at least 10 characters**; server-enforced; full audit. Partial allocations whose percentages fit within 100 % are not conflicts (engine rule). | Phase 3 |
+| X8 | Keep "Pulse", the branding and the 8-item navigation. | — |
+| X9 | As B-09: no raw MIS files; metadata, processed records and sanitised snapshots only. | Phase 5 |
+| X10 | Executive report access stays a separate list; normal reports follow normal permissions. | Phase 6 |
+| X11 | Correct the misleading status-ranking text in the docs only; calculations unchanged. | Phase 3 docs |
+| X12 | Version checks and transactions for resources, clients, projects and bookings; no last-save-wins; clear conflict message with a reload option. | Phase 3 |
+| P-01…P-10 | All approved. P-03 subject to the project and historical-editing rules below; P-06: Super Administrators manage executive access, the owner policy stays, every change audited; P-08 is replaced by X5. **A Super Administrator does not bypass the executive-report access list.** | — |
+| B-01 | **Approved.** New client-work bookings created in Pulse must name a valid (open, non-archived) project. Historical MIS client-level bookings may stay without a project and show "Assign to project"; no guessed mappings. Internal, training, idle and other non-client statuses need no project. | Phase 3 |
+| B-24 | **Employee IDs** are unique when assigned. Confirmed staff should have official IDs; upcoming staff without one may get a temporary system-generated ID (`TMP-000001`…), replaceable later without breaking history (history is keyed on the internal resource id). An ID once used by one person is never given to another (ID register). | Phase 3 |
+| B-25 | **Producers** see studio-wide availability; create clients and projects where authorised; edit projects assigned to them; allocate to and modify bookings on their assigned projects. Another producer's projects or bookings only with explicit authorisation. Client-master changes are permission-checked and audited. | Phase 3 |
+| B-26 | **Leads** allocate and modify bookings on their assigned projects **and** authorised teams only. | Phase 3 |
+| B-27 | **Historical booking protection** (configurable policy, server-enforced): producers and leads may change today and future dates within their scope. Past dates only for MIS, Super Administrators or users granted `bookings.edit_past`, always with a meaningful reason (≥ 10 characters) and a full audit. "Today" is computed in the studio time zone (setting, initially `Asia/Kolkata`). No payroll or financial features. | Phase 3 |
+| B-28 | **Client relationships:** unresolved parent/child clients stay separate until confirmed (B-02 stays open); clients are never merged automatically. | Phase 3 |
+
+### Phase 3 implementation interpretations (await confirmation; each easy to change)
+
+| ID | Interpretation | Why |
+|---|---|---|
+| P-11 | "Assign to project" on a client-level booking is an edit of a booking without a project, so it needs `bookings.edit_any` (P-05). Recommended alternative for the owner to consider: allow producers to map onto **their own** projects. | P-05 as approved; no rule given for mapping |
+| P-12 | Training, idle and internal ranges have no project, so creating or changing them also needs `bookings.edit_any` (MIS, Super Administrator) under P-05. Producers and leads cannot set training/idle until the owner says otherwise. | P-05 wording covers every booking without a project |
+| P-13 | Projects: edit needs `clients_projects.edit` **and** the project assigned to the user (producer/co-producer/lead link or explicit grant), or the new permission `projects.edit_any` (Super Administrator by default). Any user with `clients_projects.edit` may create a project; a producer who creates one is linked as its producer. | B-25 |
+| P-14 | A project can be archived only once it is Closed or Completed; reopening sets it back to Active and clears the archive mark. A client can be archived only when it has no open projects; archived clients accept no new bookings or projects. | X2, "Prevent new bookings for archived clients" |
+| P-15 | Edits that keep a booking on a closed or archived project are allowed for corrections (shortening, cancelling, notes); moving a booking **onto** such a project, or creating one, is refused. | X2 + history preservation |
+| P-16 | Proficiency levels for skills and software use a configurable list, default Beginner / Intermediate / Advanced / Expert (doc 03 says the field exists but is unused). | Owner asked for proficiency; no values given |
+| P-17 | Teams: a `teams` table with members. Every department is a team (kept in step with the resource's department); further cross-department teams can be added later without a redesign. User team scopes refer to teams by name. | P-04 + future teams |
+| P-18 | "Mark as left" asks for an exit date (default today). Reactivating clears the inactive mark. | X3 |
+| P-19 | New permission `bookings.edit_past` (default: MIS and Super Administrator) implements B-27; new permission `projects.edit_any` implements P-13. `idle.view` becomes a default for every role (X5). | B-27, P-13, X5 |
+| P-20 | The prototype drawer's "Client (no project yet)" type is not offered for **new** bookings (B-01); it stays for editing existing client-level bookings. Allocation percentage is a field in the drawer (default 100 %). | B-01, owner's "allocation percentages" |
+
 ## Open business decisions
 
 | ID | Question | Ask | Needed by |
 |---|---|---|---|
-| B-01 | Make bookings project-level going forward (project required for new Pulse allocations)? Historical client-level bookings stay as they are (principle 5) | Owner + MIS | Phase 3 |
 | B-02 | Is "Client B" (a planner client) its own client or a sub-brand of "Client A" (where the running list files its projects)? | Owner | Phase 3 |
 | B-07 | What does the second table on the MIS Producers sheet mean (currently counted as co-producers)? | MIS | Phase 5 |
 | B-08 | MIS sign-off of the export format | MIS | Phase 5 |
 | B-10 | Import historical leave from the old Google Sheets leave tracker at go-live? | Owner | Phase 9 |
 | B-11 | Half-day leave: keep "counts as working" (engine) or count as 0.5? | Owner | Phase 4 |
-| B-13 | Decide the discrepancy matrix below (X1–X12) | Owner | see matrix |
 | B-14 | 2027 national holidays and official job titles from HR | Owner / HR | Phase 4 |
 | B-16 | Go-live data: import the latest MIS pair (handoff recommendation) or migrate the prototype seed? | Owner | Phase 9 |
 | B-17 | Is `pulse.zvky.com` confirmed; who controls DNS? Staging subdomain wanted? | Owner | Phase 8 |
