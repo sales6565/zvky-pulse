@@ -30,7 +30,7 @@ test('first administrator bootstrap via configured email, then lands on the requ
   const errors = watchConsole(page);
   await signIn(page, ADMIN, '/reports');
   await expect(page).toHaveURL(/\/reports$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reports');
+  await expect(page.getByTestId('idle-analysis')).toBeVisible();
   await page.getByTestId('profile-button').click();
   await expect(page.getByTestId('profile-name')).toHaveText(ADMIN.name);
   await expect(page.getByTestId('profile-role')).toHaveText('Super Administrator');
@@ -56,7 +56,7 @@ test('a tampered ID token is refused', async ({ page }) => {
 
 test('sign out ends the session', async ({ page }) => {
   await signIn(page, ADMIN);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+  await expect(page.getByTestId('dashboard')).toBeVisible();
   await page.getByTestId('profile-button').click();
   await page.getByTestId('signout').click();
   await expect(page.getByTestId('signed-out')).toBeVisible();

@@ -9,7 +9,7 @@ async function adminPage(browser: Browser) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await signIn(page, ADMIN);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+  await expect(page.getByTestId('dashboard')).toBeVisible();
   return page;
 }
 
@@ -38,9 +38,10 @@ test('admin invites a viewer and grants executive report access', async ({ brows
 
 test('the viewer gets permission-aware navigation and no admin access', async ({ page }) => {
   await signIn(page, VIEWER);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+  await expect(page.getByTestId('dashboard')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
-  // Viewer: studio.view only, so Reports (reports.view) is hidden; Tutorials needs no permission.
+  // Viewer: Reports opens on the read-only idle analysis (X5, idle.view for every role); the executive tab
+  // stays locked without executive access.
   await expect(nav).toHaveText([
     'Dashboard',
     'Bookings',
@@ -48,6 +49,7 @@ test('the viewer gets permission-aware navigation and no admin access', async ({
     'Load',
     'Projects',
     'Leave',
+    'Reports',
     'Tutorials',
   ]);
   await page.getByTestId('profile-button').click();
@@ -64,7 +66,7 @@ test('theme preference is saved per user and restored at the next sign-in', asyn
   const ctx = await browser.newContext({ colorScheme: 'light' });
   const page = await ctx.newPage();
   await signIn(page, VIEWER);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+  await expect(page.getByTestId('dashboard')).toBeVisible();
   await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/me/preferences') && r.ok()),
     page.getByRole('button', { name: 'Toggle dark mode' }).click(),
@@ -75,7 +77,7 @@ test('theme preference is saved per user and restored at the next sign-in', asyn
   const ctx2 = await browser.newContext({ colorScheme: 'light' });
   const page2 = await ctx2.newPage();
   await signIn(page2, VIEWER);
-  await expect(page2.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+  await expect(page2.getByTestId('dashboard')).toBeVisible();
   await expect(page2.locator('html')).toHaveAttribute('data-theme', 'dark');
   await ctx2.close();
 });
@@ -84,7 +86,7 @@ test('deactivating a user ends their open session immediately', async ({ browser
   const vctx = await browser.newContext();
   const viewer = await vctx.newPage();
   await signIn(viewer, VIEWER);
-  await expect(viewer.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+  await expect(viewer.getByTestId('dashboard')).toBeVisible();
 
   const admin = await adminPage(browser);
   await admin.goto('/admin/users');
