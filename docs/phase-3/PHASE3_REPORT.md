@@ -178,7 +178,7 @@ prototype). The test database is shared by integration and e2e tests; reseed it 
 | `52f9078` | feat(server): resource, client, project and booking services and tests |
 | `bdf5063` | fix(server): admin recovery in the production build |
 | `68fa259` | feat(web): Phase 3 planning screens, e2e tests and screenshots |
-| *(docs commit)* | docs: Phase 3 report and project documentation (this report) |
+| `419b79e` | docs: Phase 3 report and project documentation; resource list sorting |
 
 Every commit's staged diff was scanned for real names from the handoff (none found) and passed the
 repository hygiene check.
