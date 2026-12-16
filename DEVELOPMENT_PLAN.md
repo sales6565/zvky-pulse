@@ -34,6 +34,13 @@ Report: `docs/phase-2/PHASE2_REPORT.md`. Working-date preference and `GET /api/s
 (where the data and screens exist); the audit log page and user admin screens planned for Phase 6 were
 delivered early because Phase 2 required them.
 
-## Phase 3 — proposal (starts only after Phase 2 approval)
+## Phase 3 — delivered (2026-12-16, awaiting approval)
 
-See `docs/phase-2/PHASE2_REPORT.md` §16.
+Report: `docs/phase-3/PHASE3_REPORT.md`. Differences from the plan above: the timelines on the profile and
+project pages and the cell pop-over for "Set day status" move to Phase 4 with the booking grid (the server
+rules for X6 are delivered); the header's global search stays disabled until Phase 4; leave entry stays in
+Phase 4 (leave board).
+
+## Phase 4 — proposal (starts only after Phase 3 approval)
+
+See `docs/phase-3/PHASE3_REPORT.md` §15.

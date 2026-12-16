@@ -28,6 +28,20 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
   - Users & access screens (invite, role, linked resource, permissions, projects, teams, activate/deactivate,
     sessions, history) and a read-only audit log page.
   - One-time first-administrator bootstrap, last-administrator protection and a console recovery command.
+- Phase 3 resource master, clients, projects and allocations:
+  - Resources list (search, role/department/level/status filters, sort), profile with bookings, leave, details,
+    teams, proficiency and change history; add/edit with temporary employee IDs, Mark as left and Reactivate.
+  - Skills & levels lists (software, levels, departments, skills, proficiency levels) with rename-everywhere.
+  - Clients (colours with reserved Idle/Training guard, archive/restore) and projects (producer, co-producers,
+    leads by discipline, links to Pulse users, priority, headcount, close/archive/reopen), with history.
+  - Allocation: project, training and idle bookings with %, notes, edit, cancel, move to another person and
+    assign historical client-level bookings to projects; server-side conflict detection with confirmation,
+    authorised override with reason, historical-editing policy in the studio time zone, set day status.
+  - Teams (every department is a team), employee ID register, forward-only migration.
+### Changed
+- Admin recovery command is compiled into the server build and runs with production dependencies only
+  (`npm run admin:recover`).
+- Viewer and every other role can view idle analysis (X5); MIS can change past bookings with a reason (B-27).
   - Branded login, access-denied, session-ended and signed-out screens; profile menu; permission-aware
     navigation; theme saved per user.
   - Development/test mock identity provider (refused in production) and Playwright sign-in tests.

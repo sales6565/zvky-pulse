@@ -72,3 +72,26 @@ features, salary/cost/rate data.
 | `apps/web`: prototype stylesheet and branding, fonts, 8-item nav, date bar, legend, theme toggle, placeholder pages | Done (shell) |
 | Prisma schema + initial migration (16 tables) + synthetic seed | Done |
 | CI (build + test only) | Done |
+
+## Phase 3 implementation status
+- `GET /api/state` returns the planning data in the engine's shape; the browser computes the day matrix for display
+  with `@pulse/core` (as the prototype did). Writes go through server services (`services/resources.ts`,
+  `master.ts`, `bookings.ts`) that use the same engine functions (`findConflicts`, `applyAllocation`,
+  `normalizeRanges`) to build the result, then check permissions, scope, eligibility, the historical policy and
+  the conflict rules (`services/booking-plan.ts`, pure and unit-tested) before saving.
+- Booking writes that need a decision answer `409 NEEDS_CONFIRMATION` with a plan; the web app shows it in a
+  confirmation panel and re-sends with the user's choice. Nothing is saved until then.
+- Web screens: Resources (list, profile, add/edit, Skills & levels), Projects (projects, clients, project and
+  client pages, forms), Allocate drawer (create, edit, cancel, move, assign to project). Dashboard, booking grid,
+  load, leave and reports remain placeholders until Phase 4–6.
+- Teams: every department is a team (`teams`, `team_members`); custom cross-department teams are possible
+  without a schema change.
+
+## Calculation note: status codes vs. ranking weights (X11)
+The engine has two different number sets that the handoff's doc 04 §1 shows side by side:
+- **Status codes** (`ST`, one per person per day in the matrix): Off 0, Booked/Working 1, Internal 2, Idle 3,
+  Leave 4, Training 5, Not booked 6, Not active 7. They are identifiers, not priorities.
+- **Ranking weights** (inside `buildMatrix`) decide which booking shows when ranges overlap on a day:
+  leave 6 > client 5 > internal 4 > training 2 > idle 1. Overlapping client/internal work is not ranked: both
+  are kept and the day is flagged double-booked when the total exceeds 100 %.
+This is documentation only; the calculations are unchanged.

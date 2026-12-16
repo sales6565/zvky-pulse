@@ -119,6 +119,21 @@ as a data store, any runtime dependency on Claude or another AI API.
 - Users (logins) and resources (studio people) are separate tables; link via `users.resource_id` only.
 - No hard deletes of people or projects (deactivate / close).
 
+## Planning writes (Phase 3) — do not weaken
+- Booking changes are built with the engine (`findConflicts`, `applyAllocation`) and judged in
+  `services/booking-plan.ts` `assess()`: permission on every changed or added range, scope, past-date policy,
+  allowed conflict modes. Anything needing a decision → 409 `NEEDS_CONFIRMATION` with the plan; save only with
+  `confirm: true` (+ mode, reason). Never save silently over client work (X1).
+- Lock person rows in sorted id order (`SELECT … FOR UPDATE`) and check `alloc_version`; multi-person writes are
+  all-or-nothing. Master data uses row `version`. No last-save-wins (X12).
+- New client work must name an open project (B-01); historical client-level ranges stay until mapped by someone
+  with `bookings.edit_any` (P-11). Training/idle/internal need `bookings.edit_any` (P-12).
+- "Today"/"past" use the `studioTimeZone` setting (Asia/Kolkata); past changes need `bookings.edit_past` and a
+  reason ≥ 10 characters (B-27). Overrides need `bookings.override` + a reason (X7).
+- Employee IDs: unique, registered for ever in `resource_emp_ids`, never reused; `TMP-` is reserved for
+  system temporary IDs (B-24). Joining/exit dates bound bookings (X3/X4).
+- No hard deletes: resources → mark as left; projects → close/archive/reopen; clients → archive.
+
 ## Repository layout
 
 ```

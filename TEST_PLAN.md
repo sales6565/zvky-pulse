@@ -65,3 +65,26 @@ audit rows with sanitised values and no secrets; no audit edit API; theme persis
 
 E2E tests share one database and run serially (`workers: 1`); `tests/e2e/global-setup.ts` resets the auth
 tables of the `*_test` database first (refuses any other name).
+
+## Phase 3 results (2026-12-16)
+| Suite | Result |
+|---|---|
+| Unit (`unit` project) | **95 passed** — incl. booking-plan rules 10 (studio time zone vs UTC, change detection, joining/exit bounds, split ids, permission per changed booking, past-date policy, idle always yields, allowed conflict choices, meaningful reasons) and shared permissions 23 |
+| Database integration (`db` project, needs `TEST_DATABASE_URL`) | **72 passed** — Phase 3 planning 27, auth 43, admin recovery 2 |
+| Reference / legacy equivalence (private) | **25 passed** — baseline unchanged (105 people, 0 failures, 92/8/5/0, artists 61 %, animators 74 %) |
+| End-to-end | **22 passed** — Phase 2 suites 19 + planning 3 (resources/booking/conflict/cancel/history; clients/projects lifecycle and reserved colours; Skills & levels); screenshot jobs skipped unless their variables are set |
+| Lint / format / typecheck / build | clean |
+| `npm audit --audit-level=high` | 0 high/critical; 5 moderate (unchanged) |
+
+Phase 3 cases (all against MariaDB): resource lifecycle (create, edit with `edited` marks, mark as left, reactivate,
+no delete); employee ID uniqueness, no reuse across people, temporary IDs and their replacement; joining/exit
+boundaries (X3/X4); client lifecycle with reserved colours and duplicates, archive only without open projects;
+project lifecycle close → archive → reopen, producers edit only their own projects; lists add/rename-everywhere/
+remove-in-use; producer and lead scopes (cross-project, cross-team); B-01 refusal of new client-level work;
+closed/archived project refusals (X2); conflict detection, unauthorised keep-both, authorised override with
+confirmation and ≥ 10-character reason, partial allocations within 100 % not treated as conflicts; replace needs
+rights on every clashing booking (X1); training over client work (X1); historical policy for producers and MIS
+with reasons (B-27) and studio-time-zone boundaries; cancel, reassign, assign to project, set day status (X6);
+stale versions refused (X12); two simultaneous bookings — exactly one wins; opposite-order multi-person bookings
+complete without deadlock; a failure for one person rolls back the whole operation; audit rows for every change
+and for refused attempts; admin recovery from the production build.

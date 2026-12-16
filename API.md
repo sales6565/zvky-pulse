@@ -95,3 +95,53 @@ the session cookie, `X-CSRF-Token` (from `GET /api/me`) and an `Origin` equal to
 
 There is deliberately **no** endpoint that edits or deletes audit entries.
 Delegated `users.manage` (non-admins) is limited as described in `DECISIONS.md` P-07.
+
+## Implemented in Phase 3 (resource master, clients, projects, allocations)
+
+Same conventions as Phase 2 (session, CSRF + Origin on every non-GET, zod validation → 400 `VALIDATION_FAILED`
+with `details: [{path, message}]`). Every write runs in one database transaction, checks the row `version`
+(or, for bookings, the person's `allocVersion`) and writes an `activity_log` row in the same transaction.
+Refused attempts (403) are audited with outcome `denied`. Phase 3 error codes:
+
+| Status | Code | Meaning |
+|---|---|---|
+| 409 | `STALE` | Someone else changed the record (or the person's booking list) since you loaded it. Reload; nothing was saved (X12) |
+| 409 | `NEEDS_CONFIRMATION` | The booking change needs a decision. `details` is a `BookingPlan`: conflicts, bookings that would change, past dates, allowed modes, whether a reason is required. Re-send with `confirm: true` (+ `mode`, `reason`, `skipConflicted`) |
+| 409 | `DUPLICATE` / `EMP_ID_TAKEN` | Name already used / employee ID belongs or belonged to someone else (B-24) |
+| 403 | `FORBIDDEN` | No permission, project not assigned to you, resource outside your teams, or a client-level / non-project booking without `bookings.edit_any` |
+| 403 | `OVERRIDE_FORBIDDEN` | "Keep both" without `bookings.override` (X7) |
+| 403 | `PAST_LOCKED` | The change touches a date before today (studio time zone) without `bookings.edit_past` (B-27) |
+| 400 | `BAD_MODE` | `mode: 'double'` for a non-work booking (training/idle always replace) |
+| 422 | `INVALID` | Business rule: before joining / after exit (X3/X4), closed or archived project or client (X2), new client work without a project (B-01), no project for mapping, archive refused with open projects (P-14), reserved colour, … |
+| 404 | `NOT_FOUND` | Unknown id |
+
+| Method | Path | Needs | Body | Result |
+|---|---|---|---|---|
+| GET | /api/state | `studio.view` | — | Planning data in the engine's shape: `today` (studio time zone), `dataVersion`, `settings` (+ holidays, proficiency levels), `settingsVersions`, `resources` (+ teams, `empIdTemp`, `version`, `allocVersion`), `clients`, `projects` (+ owners), `alloc` (per person), `teams`, `users` (only for `clients_projects.edit` / `users.manage`, to link owners). No contact data exists to return |
+| POST | /api/resources | `resources.edit` | `ResourceCreate` (`tempEmpId: true` asks for a `TMP-` ID) | 201 `{resource}` |
+| GET | /api/resources/:id | `studio.view` | — | `{resource}` |
+| PATCH | /api/resources/:id | `resources.edit` | `ResourceUpdate` incl. `version` | `{resource}`; changed fields marked `edited` (protected from MIS overwrite); renamed people keep the old name as an alias |
+| POST | /api/resources/:id/mark-left | `resources.edit` | `{version, exit}` | `{resource, bookingsAfterExit}`; status Inactive with exit date; bookings kept (P-18, X3) |
+| POST | /api/resources/:id/reactivate | `resources.edit` | `{version}` | `{resource}`; exit date cleared |
+| GET | /api/resources/:id/history | `resources.edit` or `bookings.edit` or `audit.view` | — | `{entries: AuditEntry[]}` (read-only) |
+| POST | /api/resources/:id/day-status | `bookings.edit` (+ edit rights on every affected booking) | `DayStatus {allocVersion, date, status: training\|idle, confirm?, reason?, dryRun?}` | `BookingResult` (X6) |
+| PUT | /api/lists/:key | `lists.edit` | `ListChange {op: add\|rename\|remove\|move, version, value, to?, dir?}`; key ∈ software, levels, departments, disciplines, proficiencyLevels | `{key, values, version, renamedOn}`; rename updates every resource (and teams for departments); remove refused while in use |
+| POST | /api/clients | `clients_projects.edit` | `ClientCreate {name, code?, color, notes?}` | 201 `{client}`; reserved Idle/Training colours refused |
+| PATCH | /api/clients/:id | `clients_projects.edit` | `ClientUpdate` incl. `version` | `{client}` |
+| POST | /api/clients/:id/archive · /unarchive | `clients_projects.edit` | `{version}` | `{client}`; archive refused while the client has open projects |
+| GET | /api/clients/:id/history | `clients_projects.edit` or `audit.view` | — | `{entries}` |
+| POST | /api/projects | `clients_projects.edit` | `ProjectCreate {name, clientId, producer?, producerUserId?, coProducers[], leads[{name, discipline, userId?}], start?, end?, status, priority, headcount?, notes?}` | 201 `{project}`; a producer creating a project is linked as its producer |
+| PATCH | /api/projects/:id | `clients_projects.edit` + (assigned or `projects.edit_any`) | `ProjectUpdate` incl. `version` | `{project}`; client change refused once bookings exist |
+| POST | /api/projects/:id/close · /archive · /reopen | same as PATCH | `{version}` | `{project}`; archive only after close (P-14) |
+| GET | /api/projects/:id/history | `clients_projects.edit` or `audit.view` | — | `{entries}` |
+| POST | /api/bookings | `bookings.edit` (+ scope) | `BookingCreate {kind: project\|training\|idle\|internal, projectId?, label?, s, e, pct, note?, resources: [{id, allocVersion}], skipConflicted?, mode?, confirm?, reason?, dryRun?}` | 201 `BookingResult {saved, plan, alloc, allocVersions}` |
+| PATCH | /api/bookings/:id | `bookings.edit` (+ scope on old and new) | `BookingUpdate` (+ `resourceId`, `allocVersion`) | `BookingResult` |
+| POST | /api/bookings/:id/cancel | `bookings.edit` (+ scope) | `{resourceId, allocVersion, confirm?, reason?}` | `BookingResult`; always asks for confirmation |
+| POST | /api/bookings/:id/reassign | `bookings.edit` (+ scope on both people) | `{resourceId, allocVersion, toResourceId, toAllocVersion, s?, e?, mode?, confirm?, reason?}` | `BookingResult`; only the chosen dates move; client-level bookings must be mapped first |
+| POST | /api/bookings/:id/map | `bookings.edit_any` (P-11) | `{resourceId, allocVersion, projectId, s, e, confirm?, reason?}` | `BookingResult`; maps a historical client-level booking to a project of the same client for the chosen dates only (B-01) |
+
+Booking writes lock every affected person's row in id order (`SELECT … FOR UPDATE`), so concurrent writes to the
+same person are serialised and multi-person writes cannot deadlock; a failure rolls back every person. The
+conflict and replacement rules are the engine's (`findConflicts`, `applyAllocation`) — unchanged. An authorised
+"keep both" stores `override_by/at/reason` on the new range and writes a `booking.override` audit row with the
+original conflict (old value) and the resulting allocation (new value).

@@ -3,7 +3,7 @@
 Internal resource planning, allocation, studio capacity, MIS and executive reporting
 for ZVKY Design Studio Private Limited. Private repository — internal use only.
 
-**Status:** Phase 1 (foundation) complete, awaiting owner approval. See `PROGRESS.md`.
+**Status:** Phase 3 (resources, clients, projects, allocations) complete, awaiting owner approval. See `PROGRESS.md`.
 
 Stack: React + TypeScript + Vite · Node.js + Express · MariaDB · Prisma 7 ·
 Google Workspace sign-in (Phase 2) · Vitest + Playwright · GoDaddy Node.js hosting.
@@ -43,5 +43,8 @@ npm test                    # unit + synthetic; server DB tests need TEST_DATABA
 npm run test:e2e            # Playwright, after npm run build; needs TEST_DATABASE_URL (a *_test DB)
 npm run test:reference      # private real-data tests; need the handoff package in handoff/
 ```
+
+The synthetic seed puts bookings in March–April 2027: set the header date to e.g. 10 Mar 2027 to explore
+the Resources and Projects screens with data.
 
 The handoff package and all real MIS data stay outside Git (`handoff/` is ignored).

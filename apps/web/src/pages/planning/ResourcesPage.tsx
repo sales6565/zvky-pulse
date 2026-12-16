@@ -31,7 +31,15 @@ export function ResourcesPage() {
   const { can } = useAuth();
   const nav = useNavigate();
   const { toast, node } = useToast();
-  const [u, setU] = useState({ q: '', role: '', dept: '', level: '', status: '', show: 'Active' as Show });
+  const [u, setU] = useState({
+    q: '',
+    role: '',
+    dept: '',
+    level: '',
+    status: '',
+    show: 'Active' as Show,
+    sort: 'name',
+  });
   const [adding, setAdding] = useState(false);
   const set = (k: keyof typeof u) => (e: { target: { value: string } }) =>
     setU({ ...u, [k]: e.target.value });
@@ -53,7 +61,17 @@ export function ResourcesPage() {
           (!u.level || x.r.level === u.level) &&
           statusFilter(x.st, u.status),
       )
-      .sort((a, b) => a.r.name.localeCompare(b.r.name));
+      .sort((a, b) => {
+        const by = a.r.name.localeCompare(b.r.name);
+        if (u.sort === 'free') return (a.a?.freeFrom ?? '9999').localeCompare(b.a?.freeFrom ?? '9999') || by;
+        if (u.sort === 'joining') return (b.r.joining || '').localeCompare(a.r.joining || '') || by;
+        if (u.sort === 'level') {
+          const lv = data.settings.levels;
+          const ix = (l: string) => (lv.indexOf(l) < 0 ? 999 : lv.indexOf(l));
+          return ix(a.r.level) - ix(b.r.level) || by;
+        }
+        return by;
+      });
   }, [data, M, u, date]);
 
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
@@ -118,6 +136,12 @@ export function ResourcesPage() {
             {opt('Active', 'Current staff')}
             {opt('Inactive', 'Left')}
             {opt('all', 'Everyone')}
+          </select>
+          <select className="inp" aria-label="Sort by" value={u.sort} onChange={set('sort')}>
+            {opt('name', 'Sort: name')}
+            {opt('free', 'Sort: available from')}
+            {opt('level', 'Sort: level')}
+            {opt('joining', 'Sort: newest joiners')}
           </select>
           <span className="muted small" style={{ marginLeft: 'auto' }}>
             {plural(list.length, 'person', 'people')}

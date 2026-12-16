@@ -8,7 +8,9 @@ const DAY = '2027-03-10';
 
 test.describe.configure({ mode: 'serial' });
 
-test('resources: list, add a new joinee with a temporary ID, book them and resolve a conflict', async ({ page }) => {
+test('resources: list, add a new joinee with a temporary ID, book them and resolve a conflict', async ({
+  page,
+}) => {
   const errors = watchConsole(page);
   await signIn(page, ADMIN, '/resources');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Resources');
@@ -20,6 +22,9 @@ test('resources: list, add a new joinee with a temporary ID, book them and resol
   await page.getByLabel('Status today').selectOption('booked');
   expect(await table.locator('tbody tr').count()).toBeLessThanOrEqual(total);
   await page.getByLabel('Status today').selectOption('');
+  await page.getByLabel('Sort by').selectOption('level');
+  await expect(table.locator('tbody tr')).toHaveCount(total);
+  await page.getByLabel('Sort by').selectOption('name');
 
   // Add a new joinee without an official ID: the server issues a temporary one (B-24).
   const name = `E2E Joinee ${RUN}`;
@@ -70,10 +75,16 @@ test('resources: list, add a new joinee with a temporary ID, book them and resol
   await expect(page.getByTestId('resource-bookings').locator('tbody tr')).toHaveCount(1);
 
   // Cancelling asks for confirmation first.
-  await page.getByRole('button', { name: /^Edit / }).first().click();
+  await page
+    .getByRole('button', { name: /^Edit / })
+    .first()
+    .click();
   const edit = page.getByRole('dialog', { name: 'Edit allocation' });
   await edit.getByRole('button', { name: 'Cancel booking' }).click();
-  await edit.getByRole('alert', { name: 'Confirm booking changes' }).getByRole('button', { name: 'Confirm' }).click();
+  await edit
+    .getByRole('alert', { name: 'Confirm booking changes' })
+    .getByRole('button', { name: 'Confirm' })
+    .click();
   await expect(page.getByRole('status').filter({ hasText: 'Booking cancelled' })).toBeVisible();
   await expect(page.getByTestId('resource-bookings')).toHaveCount(0);
 

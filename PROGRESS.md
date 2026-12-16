@@ -1,8 +1,8 @@
 # Progress
 
-## Current phase: 2 (authentication, users, permissions) — complete, awaiting owner approval
+## Current phase: 3 (resources, clients, projects, allocations) — complete, awaiting owner approval
 
-Phase 0 and Phase 1 approved 2026-12-16. Phase 2 report: `docs/phase-2/PHASE2_REPORT.md`.
+Phases 0–2 approved 2026-12-16. Phase 3 report: `docs/phase-3/PHASE3_REPORT.md`.
 
 ### 2026-12-16 — session 1 (Phase 0)
 - Phase 0 docs and audit; commits `f4338cf` and `4f48992` **pushed** to `claude/kind-darwin-c8121i`
@@ -33,12 +33,25 @@ Phase 0 and Phase 1 approved 2026-12-16. Phase 2 report: `docs/phase-2/PHASE2_RE
 - Tests: 123 unit/integration + 25 private reference + 19 e2e, all passing. Audit unchanged (5 moderate).
 - Local commits only; nothing from Phase 2 pushed (needs approval).
 
+### 2026-12-16 — session 1, continued (Phase 3)
+- Owner approved Phase 2, the X1–X12 decisions, P-01…P-10, B-01 and the Phase 3 business rules; `ddb6b18`
+  pushed with approval. Decisions recorded (`ee6b785`); new interpretations P-11…P-20 await confirmation.
+- Built: shared Phase 3 contracts and permissions (`bookings.edit_past`, `projects.edit_any`); migration
+  `20261216120000_phase3_master_data` (teams, employee ID register, archive fields, studio time zone and
+  history policy); services for resources, lists, clients, projects and bookings (create, edit, cancel, reassign,
+  map, set day status) around the unchanged engine with confirmation plans, overrides, historical policy,
+  ordered locking and audit; admin recovery CLI in the production build; web screens for Resources, profile,
+  Skills & levels, Projects, Clients, project/client pages, forms and the Allocate drawer with the
+  conflict/confirmation panel.
+- Tests: unit 95, DB integration 72, private reference 25, e2e 22 — all pass; reference baseline unchanged.
+  `npm audit`: 0 high/critical, 5 moderate (unchanged).
+- Local commits only; nothing from Phase 3 pushed (needs approval).
+
 ### Next
-1. Owner reviews `docs/phase-2/PHASE2_REPORT.md`; approves pushing the Phase 2 commits.
-2. Owner answers: B-15a (domains), P-01…P-10 confirmations, X1–X12 (especially X1, X5, X7 workflow, B-01).
-3. Owner sends GoDaddy hosting specifications (`DEPLOYMENT.md`) and creates the Google OAuth clients
-   (`DEPLOYMENT.md` → Google Workspace sign-in) when staging is near.
-4. On approval, Phase 3 (resources, projects, clients, allocations) — proposal in the Phase 2 report §16.
+1. Owner reviews `docs/phase-3/PHASE3_REPORT.md`; approves pushing the Phase 3 commits.
+2. Owner confirms P-11…P-20 (`DECISIONS.md`) and answers the open items in the report §13.
+3. Owner sends GoDaddy hosting specifications and the Google Workspace domains (B-15a).
+4. On approval, Phase 4 (dashboard, bookings grid, load, leave, idle analysis) — proposal in the report §15.
 
 ### Environment notes for future sessions
 - The handoff is not in Git. A new session needs the ZIP again (owner upload) → unzip to `handoff/`.
@@ -53,5 +66,6 @@ Phase 0 and Phase 1 approved 2026-12-16. Phase 2 report: `docs/phase-2/PHASE2_RE
   `GOOGLE_CLIENT_SECRET=pulse-dev-secret`, `GOOGLE_ALLOWED_DOMAINS=example.test`,
   `BOOTSTRAP_ADMIN_EMAILS=admin@example.test`; with the Vite dev server also `APP_BASE_URL=http://localhost:5173`.
 - E2E needs `TEST_DATABASE_URL` (or `E2E_DATABASE_URL`), a migrated `*_test` database; seed it for nicer
-  screenshots: `DATABASE_URL=<test url> npm run db:seed`. Screenshots: `SCREENSHOT_DIR=docs/phase-2 npx
-  playwright test zz-screenshots`.
+  screenshots: `DATABASE_URL=<test url> npm run db:seed -- --reset`. Screenshots: `SCREENSHOT_DIR=docs/phase-2`
+  or `PHASE3_SCREENSHOT_DIR=docs/phase-3/screenshots npx playwright test zz-screenshots` (reseed first so the
+  pictures show no test-created records). Synthetic bookings are in March–April 2027.

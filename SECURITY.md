@@ -121,5 +121,19 @@ checks for planning data, uploads) arrive in Phases 3–5 and are reviewed in Ph
 Recommended at deployment (Phase 8): give the application's database user no UPDATE/DELETE on
 `activity_log` where the host allows per-table grants, so audit rows are append-only even at the SQL level.
 
+## Phase 3 implemented controls
+- Every planning write (resources, lists, clients, projects, bookings) is validated with zod, permission- and
+  scope-checked on the server, run in one transaction with an optimistic-lock check, and audited in the same
+  transaction with before/after values; refused attempts are audited with outcome `denied`.
+- Booking scope: producers and leads only on assigned projects and (leads) authorised teams; bookings without a
+  project, training, idle and internal need `bookings.edit_any`; conflict override needs `bookings.override`
+  plus edit rights, explicit confirmation and a reason of at least 10 characters (B-21, X7).
+- Historical protection (B-27): dates before today in the studio time zone (`Asia/Kolkata`) change only with
+  `bookings.edit_past` (MIS and Super Administrators by default) and a meaningful reason.
+- Concurrency: person rows are locked in a fixed (id) order; stale versions are refused (no last-save-wins).
+- Identifier safety: employee IDs are registered for ever (no reuse, no merged histories); `TMP-` is reserved.
+- No hard deletes of people, clients or projects; no contact details are stored or returned.
+- The web UI hides actions the server would refuse, but never relies on that.
+
 ## Reporting a vulnerability
 Contact the ZVKY PULSE technical owner (to be named) — do not open a public issue.

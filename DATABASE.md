@@ -37,7 +37,7 @@ timeout), `ip`, `user_agent`. Indexes on user, expiry, last seen. Expired rows a
 One row per sign-in in progress; deleted on callback (single use) or after 10 minutes.
 
 **user_permissions** — `(user_id, permission) PK`, `effect ENUM('grant','deny')`, `granted_by`, `granted_at`.
-CHECK constraint limits `permission` to the known permission ids.
+CHECK constraint `user_permissions_name_chk` checks the id format (`area.action`); the server validates the id against the known permission list (zod) before writing.
 
 **user_project_scopes** — `(user_id, project_id) PK`, `project_id → projects` (RESTRICT), `granted_by/at`.
 
@@ -55,9 +55,11 @@ report access list, B-05).
 
 ### Master data
 **clients** — `id PK`, `name`, `code NULL`, `color CHAR(7)` (CHECK hex), `notes TEXT`,
-`archived_at NULL` (archive instead of delete), `src ENUM('mis','manual')`, `version`, `created_at/by`, `updated_at/by`.
+`archived_at NULL`, `archived_by NULL` (Phase 3: archive instead of delete; refused while the client has open
+projects, P-14), `src ENUM('mis','manual')`, `version`, `created_at/by`, `updated_at/by`.
 
-**resources** — `id PK`, `name VARCHAR(191)`, `aliases JSON`, `emp_id NULL`, `dept`, `primary_skill`,
+**resources** — `id PK`, `name VARCHAR(191)`, `aliases JSON`, `emp_id NULL UNIQUE` (Phase 3: unique when
+assigned, CHECK not empty), `emp_id_temp BOOL` (true = system-generated temporary ID `TMP-000001…`, B-24), `dept`, `primary_skill`,
 `secondary JSON`, `software JSON`, `proficiency JSON`, `level`, `source_level`, `designation`,
 `joining DATE NULL`, `exit_date DATE NULL`, `status ENUM('Active','Upcoming','Inactive')`,
 `inactive_by NULL` ('import'), `src`, `edited JSON` (field→true), `version` (row),
@@ -71,11 +73,25 @@ sub-brands waits for B-02.)
 `start_date`, `end_date`, `status ENUM('Active','Starting soon','On hold','Completed','Closed')`,
 `priority ENUM('High','Normal','Low')`, `headcount INT NULL`, `color CHAR(7) NULL`, `notes`,
 `src`, `in_producer_list BOOL NULL`, `in_lead_list BOOL NULL`, `producer_block INT NULL`,
-`closed_by`, `closed_at`, `edited JSON`, `version`, timestamps/by.
+`closed_by`, `closed_at`, `archived_at NULL`, `archived_by NULL` (Phase 3: close → archive → reopen; no
+hard delete, X2), `edited JSON`, `version`, timestamps/by.
 
 **project_owners** — `project_id → projects`, `role ENUM('co_producer','lead')`, `name`,
 `discipline ENUM('','Static Art','Animation')`, `user_id → users NULL`, `position INT`;
 PK `(project_id, role, name, discipline)`.
+
+**resource_emp_ids** (Phase 3, B-24) — register of every employee ID ever assigned: `emp_id VARCHAR(32) PK`,
+`resource_id → resources` (RESTRICT), `kind ENUM('official','temporary')`, `assigned_at`, `assigned_by`,
+`retired_at NULL`. An ID belongs to one person for ever, so it can never be reused for someone else and
+histories never merge. Replacing a temporary ID with the official one retires the temporary ID.
+
+**teams** (Phase 3, P-04/P-17) — `id INT AI PK`, `name VARCHAR(64) UNIQUE`, `kind ENUM('department','custom')`,
+`archived_at NULL`, `version`, timestamps/by. Every department is a team (kept in step when departments are
+added or renamed); `custom` teams allow future cross-department teams without a redesign.
+
+**team_members** (Phase 3) — `(team_id, resource_id) PK`, `team_id → teams` (cascade), `resource_id → resources`
+(RESTRICT). A resource's department team membership follows its department. A lead's resource scope is the
+union of the teams in `user_team_scopes`.
 
 ### Planning
 **allocations** — `id PK`, `resource_id → resources`, `s DATE`, `e DATE`,
@@ -93,7 +109,9 @@ Leave is stored here as `t='leave'` (as in the prototype) — no separate leave 
 
 **settings** — `key VARCHAR(64) PK`, `value JSON`, `version`, `updated_at/by`. Keys: levels, software,
 departments, disciplines, workDays, longIdleDays, endingSoonDays, statuses, priorities, leaveTypes,
-misOrder, removedHolidays. (`managers`, `reportOwner`, `reportAccess` are replaced by roles and
+misOrder, removedHolidays; Phase 3: `studioTimeZone` (`"Asia/Kolkata"`, decides what "today" and "past" mean),
+`bookingHistoryPolicy` (`{"lockPast": true}` — past dates editable only with `bookings.edit_past`, B-27),
+`proficiencyLevels` (Beginner … Expert, P-16). (`managers`, `reportOwner`, `reportAccess` are replaced by roles and
 `report_access`.)
 
 ### Import, snapshots, audit
@@ -113,7 +131,8 @@ stripped; capped at 4000 chars), `reason` (e.g. override reason), `outcome ENUM(
 (Phase 2), `request_id`. Indexes `(at)`, `(entity_type, entity_id)`, `(user_id)`, `(action)`.
 Append-only: the app DB user gets no UPDATE/DELETE on this table where hosting allows separate grants.
 
-**meta** — `key PK`, `value` — holds `data_version` (incremented in every write transaction, drives
+**meta** — `key PK`, `value` — holds `temp_emp_seq` (Phase 3; only increases, so temporary IDs are never
+reused), `data_version` (incremented in every write transaction, drives
 live refresh).
 
 ## Migration of prototype data
@@ -135,6 +154,7 @@ introspection). Harmless; never edit the applied migration to silence it.
 |---|---|---|
 | `20261216064901_init` | 1 | All Phase 1 tables, enums, indexes, CHECK constraints, FK RESTRICT |
 | `20261216071504_auth_and_permissions` | 2 | `users.resource_scope/deactivated_at/deactivated_by`; `sessions` reworked (`sid CHAR(64)` HMAC, `csrf_token`, no `data` column, `last_seen_at` index — the table has never held rows in any environment); new `auth_flows`, `user_permissions` (+ CHECK on permission ids), `user_project_scopes`, `user_team_scopes`; `activity_log.outcome` + action index; inserts `meta.admin_bootstrap = 'pending'`. Forward-only; applied cleanly to MariaDB 10.6 (CI) and 10.11 (local) |
+| `20261216120000_phase3_master_data` | 3 | `resources.emp_id_temp`, unique `emp_id` (empty strings → NULL first, CHECK not empty); `clients.archived_by`; `projects.archived_at/by`; new `resource_emp_ids` (existing IDs registered as official), `teams` (one per department, from resources and the departments setting), `team_members` (every resource in its department team); settings `studioTimeZone`, `bookingHistoryPolicy`, `proficiencyLevels` and `meta.temp_emp_seq` added with `INSERT IGNORE` (existing values kept). Forward-only; applied to MariaDB 10.11 locally (dev and test databases); CI runs it on 10.6 and 10.11 |
 
 ## Workflow
 - Local: `prisma migrate dev` → commit migration + schema.
