@@ -1,7 +1,7 @@
 /**
  * Express application factory: one process serves the JSON API under /api and the built React app.
  * Security middleware order: helmet (CSP, HSTS…) → request id + logging → body limits → routes → errors.
- * Sessions, CSRF, rate limiting and authentication arrive in Phase 2.
+ * With a database: session → rate limit → CSRF → auth / me / admin routes (Phase 2).
  */
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
@@ -13,19 +13,36 @@ import { pinoHttp } from 'pino-http';
 import type { Logger } from 'pino';
 import type { Config } from './config.js';
 import type { Db } from './db.js';
+import { AppError } from './errors.js';
+import { createMockIdp } from './auth/mock-idp.js';
+import { apiRateLimit, attachSession, csrfProtection } from './auth/middleware.js';
+import { OidcClient } from './auth/oidc.js';
+import { sessionKeys, type SessionKeys } from './auth/session.js';
+import { oidcIssuer } from './config.js';
 import { apiNotFound, errorHandler } from './middleware/error-handler.js';
+import { adminRouter } from './routes/admin.js';
+import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
+import { meRouter } from './routes/me.js';
 
 export interface AppDeps {
   config: Config;
   logger: Logger;
   db?: Db;
   startedAt?: Date;
+  /** Injected in tests; derived from config otherwise. */
+  keys?: SessionKeys;
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-export function createApp({ config, logger, db, startedAt = new Date() }: AppDeps): Express {
+export function createApp({
+  config,
+  logger,
+  db,
+  startedAt = new Date(),
+  keys: injectedKeys,
+}: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY);
@@ -74,7 +91,40 @@ export function createApp({ config, logger, db, startedAt = new Date() }: AppDep
 
   app.use('/api', express.json({ limit: '1mb', strict: true }));
   app.use('/api', healthRouter({ db, startedAt }));
+
+  if (db) {
+    const keys = injectedKeys ?? sessionKeys(config);
+    const oidc = new OidcClient(config);
+    app.use('/api', attachSession(db, keys));
+    app.use('/api', apiRateLimit(db, config));
+    app.use('/api', csrfProtection(config));
+    app.use('/api', authRouter({ db, config, keys, oidc }));
+    app.use('/api', meRouter({ db, keys, idleMinutes: config.SESSION_IDLE_TIMEOUT_MINUTES }));
+    app.use('/api', adminRouter({ db }));
+  } else {
+    app.use(['/api/auth', '/api/me', '/api/admin'], (_req, _res, next) =>
+      next(new AppError(503, 'DB_UNAVAILABLE', 'The database is not available.')),
+    );
+  }
   app.use('/api', apiNotFound);
+
+  // Mock identity provider: development/test only. Never mounted in production (config also refuses it).
+  if (config.AUTH_MOCK_ENABLED && config.NODE_ENV !== 'production') {
+    const issuer = oidcIssuer(config);
+    const local = new URL(issuer);
+    if (local.origin === new URL(config.APP_BASE_URL).origin) {
+      app.use(
+        local.pathname,
+        createMockIdp({
+          issuer,
+          clientId: config.GOOGLE_CLIENT_ID ?? '',
+          clientSecret: config.GOOGLE_CLIENT_SECRET ?? '',
+          nodeEnv: config.NODE_ENV,
+        }),
+      );
+      logger.warn({ issuer }, 'MOCK identity provider enabled (development/test only)');
+    }
+  }
 
   // Built single-page app (production). In development Vite serves the UI and proxies /api here.
   const webDist = config.WEB_DIST_DIR

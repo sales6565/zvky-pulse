@@ -31,7 +31,8 @@
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed/seed.ts"
+    "db:seed": "tsx prisma/seed/seed.ts",
+    "admin:recover": "tsx scripts/admin-recover.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -42,6 +43,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
+    "mariadb": "3.5.4",
     "prettier": "3.10.3",
     "tsx": "4.23.16",
     "typescript": "6.0.3",

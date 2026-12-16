@@ -15,8 +15,11 @@
     "@pulse/core": "0.1.0",
     "@pulse/shared": "0.1.0",
     "@pulse/xlsx": "0.1.0",
+    "cookie": "2.0.2",
     "express": "5.3.0",
     "helmet": "9.0.0",
+    "jose": "6.3.1",
+    "openid-client": "6.9.1",
     "pino": "10.4.0",
     "pino-http": "11.0.0",
     "zod": "4.6.7"

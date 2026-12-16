@@ -6,6 +6,8 @@ import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createDb, type Db } from './db.js';
 import { createLogger } from './logger.js';
+import { purgeExpired, sessionKeys } from './auth/session.js';
+import { purgeRateLimits } from './auth/rate-limit.js';
 
 let config;
 try {
@@ -19,7 +21,18 @@ const db: Db | undefined = config.DATABASE_URL ? createDb(config.DATABASE_URL) :
 if (!db)
   logger.warn('DATABASE_URL is not set: running without a database (readiness will report unavailable)');
 
-const app = createApp({ config, logger, db });
+const keys = sessionKeys(config);
+const app = createApp({ config, logger, db, keys });
+
+// Housekeeping: expired sessions, sign-in flows and rate-limit windows (every 15 minutes).
+const housekeeping = db
+  ? setInterval(() => {
+      Promise.all([purgeExpired(db, keys), purgeRateLimits(db)]).catch((err: unknown) =>
+        logger.warn({ err }, 'housekeeping failed'),
+      );
+    }, 15 * 60_000)
+  : undefined;
+housekeeping?.unref();
 const server = app.listen(config.PORT, () =>
   logger.info({ port: config.PORT, env: config.NODE_ENV }, 'ZVKY PULSE server started'),
 );

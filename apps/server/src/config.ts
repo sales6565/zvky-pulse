@@ -16,6 +16,11 @@ const csv = z
       : [],
   );
 
+const bool = z
+  .enum(['true', 'false', '1', '0', ''])
+  .optional()
+  .transform((v) => v === 'true' || v === '1');
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -29,7 +34,24 @@ const schema = z
     GOOGLE_ALLOWED_DOMAINS: csv,
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
+    /** OIDC issuer. Google by default; the mock identity provider's URL in development/test. */
+    OIDC_ISSUER: z.url().optional(),
+    /**
+     * Mock identity provider for local development and automated tests only. Refused in production (the process
+     * will not start), and its routes are never mounted when NODE_ENV=production.
+     */
+    AUTH_MOCK_ENABLED: bool,
+    /** First-administrator bootstrap (B-22): e-mail(s) allowed to become the first administrator. */
+    BOOTSTRAP_ADMIN_EMAILS: csv,
+    /** HMAC key for session ids at rest. Required in production; a random per-process key otherwise. */
     SESSION_SECRET: z.string().optional(),
+    SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(5).max(1440).default(480),
+    SESSION_ABSOLUTE_TIMEOUT_HOURS: z.coerce.number().int().min(1).max(720).default(168),
+    RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    /** Sign-in attempts (login + callback) per client IP per window. */
+    RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).max(10000).default(30),
+    /** API requests per client IP per window. */
+    RATE_LIMIT_API_MAX: z.coerce.number().int().min(10).max(100000).default(1200),
     MIS_UPLOAD_MAX_MB: z.coerce.number().positive().max(50).default(10),
     /** Directory with the built web app; defaults to apps/web/dist next to this package. */
     WEB_DIST_DIR: z.string().optional(),
@@ -45,6 +67,32 @@ const schema = z
         ctx.addIssue({ code: 'custom', path: ['SESSION_SECRET'], message: 'required in production' });
       if (!c.APP_BASE_URL.startsWith('https://'))
         ctx.addIssue({ code: 'custom', path: ['APP_BASE_URL'], message: 'must be https in production' });
+      if (c.AUTH_MOCK_ENABLED)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['AUTH_MOCK_ENABLED'],
+          message: 'the mock identity provider cannot be enabled in production',
+        });
+      if (!c.GOOGLE_CLIENT_ID)
+        ctx.addIssue({ code: 'custom', path: ['GOOGLE_CLIENT_ID'], message: 'required in production' });
+      if (!c.GOOGLE_CLIENT_SECRET)
+        ctx.addIssue({ code: 'custom', path: ['GOOGLE_CLIENT_SECRET'], message: 'required in production' });
+      if (c.GOOGLE_ALLOWED_DOMAINS.length === 0)
+        ctx.addIssue({ code: 'custom', path: ['GOOGLE_ALLOWED_DOMAINS'], message: 'required in production' });
+      if (c.OIDC_ISSUER && c.OIDC_ISSUER !== 'https://accounts.google.com')
+        ctx.addIssue({
+          code: 'custom',
+          path: ['OIDC_ISSUER'],
+          message: 'must be https://accounts.google.com in production',
+        });
+    }
+    for (const d of c.GOOGLE_ALLOWED_DOMAINS) {
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d))
+        ctx.addIssue({ code: 'custom', path: ['GOOGLE_ALLOWED_DOMAINS'], message: 'invalid domain in list' });
+    }
+    for (const e of c.BOOTSTRAP_ADMIN_EMAILS) {
+      if (!/^[^@\s]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(e))
+        ctx.addIssue({ code: 'custom', path: ['BOOTSTRAP_ADMIN_EMAILS'], message: 'invalid e-mail in list' });
     }
     if (c.DATABASE_URL && !/^mysql:\/\//.test(c.DATABASE_URL) && !/^mariadb:\/\//.test(c.DATABASE_URL)) {
       ctx.addIssue({
@@ -56,6 +104,13 @@ const schema = z
   });
 
 export type Config = z.infer<typeof schema>;
+
+/** The issuer actually used: explicit OIDC_ISSUER, else the in-app mock (dev/test), else Google. */
+export function oidcIssuer(c: Config): string {
+  if (c.OIDC_ISSUER) return c.OIDC_ISSUER;
+  if (c.AUTH_MOCK_ENABLED) return new URL('/__mock-idp', c.APP_BASE_URL).toString();
+  return 'https://accounts.google.com';
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const r = schema.safeParse(env);

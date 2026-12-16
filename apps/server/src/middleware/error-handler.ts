@@ -3,6 +3,14 @@ import { ZodError } from 'zod';
 import type { ApiError } from '@pulse/shared';
 import { AppError } from '../errors.js';
 
+function isTxConflict(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { code?: unknown; message?: unknown };
+  return (
+    e.code === 'P2034' || (typeof e.message === 'string' && /deadlock|lock wait timeout/i.test(e.message))
+  );
+}
+
 /** 404 for unknown API routes (the SPA fallback handles everything else). */
 export const apiNotFound: RequestHandler = (req, res) => {
   const body: ApiError = { error: { code: 'NOT_FOUND', message: 'Unknown API endpoint.' } };
@@ -22,6 +30,16 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof AppError) {
     status = err.status;
     body = { error: { code: err.code, message: err.message, details: err.details, requestId } };
+  } else if (isTxConflict(err)) {
+    // Deadlock / write conflict detected by the database: nothing was committed; the client may retry.
+    status = 409;
+    body = {
+      error: {
+        code: 'CONFLICT',
+        message: 'Someone else changed this at the same time. Please try again.',
+        requestId,
+      },
+    };
   } else if (err instanceof ZodError) {
     status = 400;
     body = {
