@@ -1,0 +1,40 @@
+/**
+ * Process entry point. Works under a plain `node dist/index.js`, Phusion Passenger ("Setup Node.js App" on cPanel)
+ * or any process manager: listens on PORT, shuts down gracefully on SIGTERM/SIGINT.
+ */
+import { createApp } from './app.js';
+import { loadConfig } from './config.js';
+import { createDb, type Db } from './db.js';
+import { createLogger } from './logger.js';
+
+let config;
+try {
+  config = loadConfig();
+} catch (e) {
+  console.error((e as Error).message);
+  process.exit(1);
+}
+const logger = createLogger(config.LOG_LEVEL);
+const db: Db | undefined = config.DATABASE_URL ? createDb(config.DATABASE_URL) : undefined;
+if (!db)
+  logger.warn('DATABASE_URL is not set: running without a database (readiness will report unavailable)');
+
+const app = createApp({ config, logger, db });
+const server = app.listen(config.PORT, () =>
+  logger.info({ port: config.PORT, env: config.NODE_ENV }, 'ZVKY PULSE server started'),
+);
+
+let stopping = false;
+async function shutdown(signal: string) {
+  if (stopping) return;
+  stopping = true;
+  logger.info({ signal }, 'shutting down');
+  server.close(async () => {
+    await db?.$disconnect().catch(() => undefined);
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('unhandledRejection', (reason) => logger.error({ err: reason }, 'unhandled promise rejection'));
