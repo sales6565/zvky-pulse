@@ -1,0 +1,140 @@
+/* Additions for the production app (Phase 2+). pulse.css stays a verbatim copy of the prototype's styles;
+   everything here reuses its tokens (--surface, --line, --ink-*) so the look stays the same. */
+.pmenu {
+  top: 58px;
+  right: 14px;
+  width: 280px;
+  padding: 8px;
+}
+.pmenu .pm-h {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+.pmenu .pm-h b {
+  display: block;
+  font-size: 14px;
+}
+.pmenu .pm-h .tiny {
+  word-break: break-all;
+}
+.pmenu a,
+.pmenu button.mi {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  color: var(--ink);
+  text-decoration: none;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+.pmenu a:hover,
+.pmenu button.mi:hover,
+.pmenu a:focus-visible,
+.pmenu button.mi:focus-visible {
+  background: var(--surface-2);
+}
+.pmenu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 6px 0;
+}
+.pmenu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 69;
+}
+.who {
+  font: inherit;
+  color: inherit;
+}
+.gate {
+  min-height: 100vh;
+  padding: 12px;
+}
+.perm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px;
+}
+.perm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: var(--surface);
+}
+.perm .pl {
+  font-weight: 600;
+  font-size: 13px;
+}
+.perm .pd {
+  grid-column: 1/-1;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.perm.def {
+  background: var(--surface-2);
+}
+.perm select {
+  height: 28px;
+  font-size: 12px;
+  width: 170px;
+}
+.status-pill {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 5px;
+  border-radius: 12px;
+  padding: 1px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+}
+.status-pill.active {
+  color: var(--booked);
+  border-color: color-mix(in srgb, var(--booked) 40%, transparent);
+}
+.status-pill.invited {
+  color: var(--ink-2);
+}
+.status-pill.disabled {
+  color: var(--idle);
+  border-color: color-mix(in srgb, var(--idle) 40%, transparent);
+}
+.form-err {
+  color: var(--idle);
+  font-size: 12.5px;
+  margin-top: 8px;
+}
+.audit-json {
+  font:
+    11.5px/1.4 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink-2);
+  max-width: 420px;
+}
+.pmenu .pm-tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}

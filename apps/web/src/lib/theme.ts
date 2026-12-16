@@ -7,12 +7,11 @@ export function currentTheme(): Theme {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-/**
- * Toggle light/dark. Phase 1 keeps the choice in memory only: browser storage is not used for app state
- * (CLAUDE.md). From Phase 2 the choice is saved per user in user_preferences on the server.
- */
-export function toggleTheme(): Theme {
-  const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
-  return next;
+/** Apply a saved preference; null follows the OS. Browser storage is never used (CLAUDE.md). */
+export function applyTheme(theme: Theme | null): void {
+  if (theme) document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
 }
+
+/** The opposite of the current effective theme. The caller applies it and saves it for the signed-in user. */
+export const nextTheme = (): Theme => (currentTheme() === 'dark' ? 'light' : 'dark');

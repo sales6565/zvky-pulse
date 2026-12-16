@@ -2,11 +2,13 @@ import { Link } from 'react-router-dom';
 import icon from '../assets/pulse-icon-96.png';
 import { Icon } from '../icons';
 import { dayLabel, shiftDay, todayIso, weekdayLabel } from '../lib/date';
-import { toggleTheme } from '../lib/theme';
+import { useAuth } from '../auth/AuthContext';
+import { ProfileMenu } from './ProfileMenu';
 import { useWorkingDate } from './WorkingDate';
 
 export function Header({ onToggleNav }: { onToggleNav: () => void }) {
   const { date, setDate } = useWorkingDate();
+  const { toggleTheme } = useAuth();
   return (
     <header className="hdr">
       <button className="ibtn menu-btn" onClick={onToggleNav} aria-label="Open navigation">
@@ -53,16 +55,13 @@ export function Header({ onToggleNav }: { onToggleNav: () => void }) {
       </div>
       <button
         className="ibtn"
-        onClick={() => toggleTheme()}
+        onClick={() => void toggleTheme()}
         aria-label="Toggle dark mode"
         title="Light / dark"
       >
         <Icon name="moon" />
       </button>
-      <span className="who" aria-label="Signed-in user" title="Sign-in arrives in Phase 2">
-        <span className="avatar">?</span>
-        <span className="wn small">Not signed in</span>
-      </span>
+      <ProfileMenu />
     </header>
   );
 }

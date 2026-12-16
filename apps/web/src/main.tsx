@@ -12,14 +12,18 @@ import '@fontsource/outfit/500.css';
 import '@fontsource/outfit/600.css';
 import '@fontsource/outfit/700.css';
 import './styles/pulse.css';
+import './styles/app.css';
 import { App } from './App';
+import { AuthProvider } from './auth/AuthContext';
 
 const el = document.getElementById('app');
 if (!el) throw new Error('#app element missing');
 createRoot(el).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 );
