@@ -1,7 +1,7 @@
 // ZVKY PULSE — MariaDB schema (Prisma 7, mysql provider; MariaDB >= 10.6).
 // Design and rationale: DATABASE.md. Field names follow the prototype data model (handoff doc 03) at the API/engine
-// boundary; columns are snake_case. CHECK constraints and the generated column on resources are added in the
-// hand-written part of the first migration (Prisma does not model them).
+// boundary; columns are snake_case. CHECK constraints are added in the hand-written parts of the migrations
+// (Prisma does not model them).
 // NEVER add columns for personal contact details (email/phone/Skype/desk of resources), salaries, rates or cost.
 
 generator client {
@@ -40,6 +40,10 @@ model User {
   status      UserStatus @default(invited)
   resourceId  String?    @map("resource_id") @db.VarChar(96)
   lastLoginAt DateTime?  @map("last_login_at") @db.DateTime(3)
+  /// Per-user resource scope; null = role default (leads: teams, others: all).
+  resourceScope ResourceScope? @map("resource_scope")
+  deactivatedAt DateTime?  @map("deactivated_at") @db.DateTime(3)
+  deactivatedBy Int?       @map("deactivated_by")
   version     Int        @default(0)
   createdAt   DateTime   @default(now()) @map("created_at") @db.DateTime(3)
   createdBy   Int?       @map("created_by")
@@ -50,15 +54,20 @@ model User {
   sessions     Session[]
   preferences  UserPreference?
   reportAccess ReportAccess?   @relation("ReportAccessUser")
+  permissions   UserPermission[]
+  projectScopes UserProjectScope[]
+  teamScopes    UserTeamScope[]
 
   @@index([resourceId])
   @@map("users")
 }
 
+/// Server-side session. `sid` holds the SHA-256 of the cookie value, never the value itself, so a database
+/// leak does not expose usable session ids. Expiry: absolute (`expires_at`) and idle (`last_seen_at` + timeout).
 model Session {
-  sid        String   @id @db.VarChar(128)
+  sid        String   @id @db.Char(64)
   userId     Int      @map("user_id")
-  data       Json
+  csrfToken  String   @map("csrf_token") @db.VarChar(64)
   expiresAt  DateTime @map("expires_at") @db.DateTime(3)
   createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
   lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.DateTime(3)
@@ -69,7 +78,73 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+  @@index([lastSeenAt])
   @@map("sessions")
+}
+
+/// One pending sign-in (OIDC state, nonce and PKCE verifier). One-time use, expires after 10 minutes.
+model AuthFlow {
+  stateHash    String   @id @map("state_hash") @db.Char(64)
+  nonce        String   @db.VarChar(128)
+  codeVerifier String   @map("code_verifier") @db.VarChar(128)
+  returnTo     String   @map("return_to") @db.VarChar(512)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  expiresAt    DateTime @map("expires_at") @db.DateTime(3)
+
+  @@index([expiresAt])
+  @@map("auth_flows")
+}
+
+enum ResourceScope {
+  all
+  teams
+}
+
+enum PermissionEffect {
+  grant
+  deny
+}
+
+/// Individual permission grants and denies on top of the role defaults (packages/shared/src/permissions.ts).
+model UserPermission {
+  userId     Int              @map("user_id")
+  permission String           @db.VarChar(64)
+  effect     PermissionEffect
+  grantedBy  Int?             @map("granted_by")
+  grantedAt  DateTime         @default(now()) @map("granted_at") @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permission])
+  @@map("user_permissions")
+}
+
+/// Projects explicitly assigned to a user (in addition to projects where the user is linked as producer/lead).
+model UserProjectScope {
+  userId    Int      @map("user_id")
+  projectId String   @map("project_id") @db.VarChar(96)
+  grantedBy Int?     @map("granted_by")
+  grantedAt DateTime @default(now()) @map("granted_at") @db.DateTime(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([userId, projectId])
+  @@index([projectId])
+  @@map("user_project_scopes")
+}
+
+/// Authorised resource teams (resource department values) for users whose resource scope is "teams".
+model UserTeamScope {
+  userId    Int      @map("user_id")
+  team      String   @db.VarChar(64)
+  grantedBy Int?     @map("granted_by")
+  grantedAt DateTime @default(now()) @map("granted_at") @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, team])
+  @@map("user_team_scopes")
 }
 
 model UserPreference {
@@ -221,6 +296,7 @@ model Project {
   client      Client         @relation(fields: [clientId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   owners      ProjectOwner[]
   allocations Allocation[]
+  userScopes  UserProjectScope[]
 
   @@index([clientId])
   @@index([status])
@@ -380,6 +456,12 @@ model Snapshot {
 }
 
 /// Append-only audit trail. Written in the same transaction as the change it records.
+enum AuditOutcome {
+  success
+  failure
+  denied
+}
+
 model ActivityLog {
   id         BigInt   @id @default(autoincrement())
   at         DateTime @default(now()) @db.DateTime(3)
@@ -392,11 +474,13 @@ model ActivityLog {
   oldValue   String?  @map("old_value") @db.Text
   newValue   String?  @map("new_value") @db.Text
   reason     String?  @db.VarChar(500)
+  outcome    AuditOutcome @default(success)
   requestId  String?  @map("request_id") @db.VarChar(64)
 
   @@index([at])
   @@index([entityType, entityId])
   @@index([userId])
+  @@index([action])
   @@map("activity_log")
 }
 
