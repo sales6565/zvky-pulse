@@ -32,7 +32,7 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed/seed.ts",
-    "admin:recover": "tsx scripts/admin-recover.ts"
+    "admin:recover": "node apps/server/dist/cli/admin-recover.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

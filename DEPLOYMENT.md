@@ -89,6 +89,11 @@ Only someone with shell access to the server and its environment can do this; it
 npm run admin:recover -- --email someone@<allowed-domain> --name "Full Name"
 ```
 
+(The same as `node apps/server/dist/cli/admin-recover.js …`.) The command is part of the compiled server build
+and needs **production dependencies only** — no `tsx`, no dev tools — so it works on the hosting server after a
+normal production install and `npm run build` (verified in Phase 3 with `npm ci --omit=dev`). It reads
+`DATABASE_URL` and `GOOGLE_ALLOWED_DOMAINS` from the environment (a local `.env` is loaded if present).
+
 This is a **dry run** and prints what would change. Add `--confirm` to apply it. In one transaction it creates
 the account as an *invited* Super Administrator, or promotes and re-activates the existing account, and
 writes an `admin.recovery` audit row attributed to "server console (admin recovery)". The person then signs

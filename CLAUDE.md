@@ -163,7 +163,7 @@ npm run db:migrate:dev      local only (needs SHADOW_DATABASE_URL)
 npm run db:migrate:deploy   staging/production (forward-only)
 npm run db:seed [-- --reset] local/test only (DB name must end _dev/_test/_local)
 bash scripts/check-repo-hygiene.sh   confidential-file check (also in CI)
-npm run admin:recover -- --email x@domain --name "N" [--confirm]   server-console admin recovery
+npm run admin:recover -- --email x@domain --name "N" [--confirm]   server-console admin recovery (built; needs npm run build)
 ```
 
 Server DB integration tests run only when `TEST_DATABASE_URL` is set (a migrated `_test` database).
