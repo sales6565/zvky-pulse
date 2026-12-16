@@ -96,23 +96,34 @@ Known tooling quirk: `prisma migrate diff --from-migrations --to-schema` reports
 constraint, which Prisma introspects inconsistently). The column is identical; ignore it, and never "fix" it
 by editing the applied migration.
 
-## Phase 2 interpretations awaiting owner confirmation
+## Phase 2 approval (owner message, 2026-12-16)
 
-These are choices Phase 2 had to make to implement the approved rules. They are implemented as described
-and are each easy to change; please confirm or correct.
+Approved: Phase 2 as the baseline; the authentication, session, permission and audit architecture;
+P-02 (Management read-only by default, more permissions configurable by authorised administrators);
+P-04 (departments are the teams in v1) **with the requirement that the design supports future
+cross-department project teams without a major redesign**; P-05 (historical bookings without a project
+only with explicitly authorised permission); P-10 (no automated invitation e-mails in v1); executive report
+access stays separately configurable; conflict override stays off by default for producers and leads;
+administrator recovery via the audited server-console command, which **must run with production
+dependencies only before the staging deployment** (tracked for Phase 3/8).
+
+## Phase 2 interpretations (status per row)
+
+These are choices Phase 2 had to make to implement the approved rules. Rows not marked approved are
+implemented as described, are each easy to change, and await confirmation.
 
 | ID | Interpretation | Why |
 |---|---|---|
 | P-01 | Role names map to the existing stored codes: Super Administrator = `admin`, Management = `manager` (labels only; codes unchanged) | Keeps the Phase 1 schema and the handoff role codes |
-| P-02 | Management defaults: view studio, idle analysis, management reports — **no editing** by default (owner: "do not automatically grant unrestricted editing permissions"). Executive report access only via the separate list | Owner instruction |
+| P-02 | **Approved 2026-12-16** — Management defaults: view studio, idle analysis, management reports — **no editing** by default (owner: "do not automatically grant unrestricted editing permissions"). Executive report access only via the separate list | Owner instruction |
 | P-03 | Default permissions per role as in the matrix in `docs/phase-2/PHASE2_REPORT.md` §4 (MIS: bookings incl. any project, leave, resource master, import/export/reconcile; Producer: bookings on assigned projects, leave, clients & projects; Lead: bookings on assigned projects within their teams, leave; Viewer: view only) | Derived from handoff doc 07 + B-03/B-04 |
-| P-04 | A "team" is a resource **department** (`resources.dept`, plus the departments list in settings) | No other team concept exists in the handoff data |
-| P-05 | A booking **without a project** (client-level, historical — principle 5) can be edited only with `bookings.edit_any` (Admin, MIS by default), because it cannot be tied to anyone's assigned projects | Avoids inventing project mappings |
+| P-04 | **Approved 2026-12-16** — A "team" is a resource **department** (`resources.dept`, plus the departments list in settings) | No other team concept exists in the handoff data |
+| P-05 | **Approved 2026-12-16** — A booking **without a project** (client-level, historical — principle 5) can be edited only with `bookings.edit_any` (Admin, MIS by default), because it cannot be tied to anyone's assigned projects | Avoids inventing project mappings |
 | P-06 | Any administrator can grant/remove executive report access (the report **owner** — the bootstrap admin — cannot lose it) | B-05 "separately configurable"; owner role from prototype |
 | P-07 | A user with delegated `users.manage` (not a Super Administrator) cannot change administrators or themselves, create administrators, change executive access, delegate `users.manage`, or grant permissions they do not hold | Prevents privilege escalation |
 | P-08 | Idle analysis (`idle.view`) defaults to Super Administrator and Management only, as written in doc 07, until X5 is decided (it can be granted per user). No screen uses it before Phase 4 | X5 not yet decided |
 | P-09 | Administrators cannot deactivate their own account (another administrator must) | Avoids accidental lock-out |
-| P-10 | Users are told about their invitation by the administrator; Pulse sends no e-mail (no mail service in scope) | No e-mail infrastructure approved |
+| P-10 | **Approved 2026-12-16** — Users are told about their invitation by the administrator; Pulse sends no e-mail (no mail service in scope) | No e-mail infrastructure approved |
 
 ## Open business decisions
 
