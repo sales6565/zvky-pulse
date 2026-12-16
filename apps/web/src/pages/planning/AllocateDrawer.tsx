@@ -51,7 +51,19 @@ export function useBookingRules() {
     [r.dept, ...r.teams].filter(Boolean).some((t) => mine.has(norm(t)));
   const canProject = (pid: string) =>
     editAny || (can('bookings.edit') && (me?.projectIds ?? []).includes(pid));
-  return { editAny, inScope, canProject, canEdit: can('bookings.edit') };
+  /** P-12 / P-21: training, internal and idle for people in the user's explicitly listed teams. */
+  const editTeam = can('bookings.edit_team') && mine.size > 0;
+  const inTeam = (r: ResourceView) =>
+    editAny || (editTeam && [r.dept, ...r.teams].filter(Boolean).some((t) => mine.has(norm(t))));
+  return {
+    editAny,
+    editTeam,
+    inScope,
+    inTeam,
+    canProject,
+    canEdit: can('bookings.edit'),
+    canBook: editAny || can('bookings.edit') || editTeam,
+  };
 }
 
 function sortProjects(ps: ProjectView[], clientName: (id: string) => string) {
@@ -274,8 +286,12 @@ export function AllocateDrawer({
     ['project', 'Project'],
     ...(origKind === 'client' ? ([['client', 'Client (no project yet)']] as [Kind, string][]) : []),
     ...(origKind === 'internal' ? ([['internal', 'Internal']] as [Kind, string][]) : []),
-    ...(rules.editAny || origKind === 'training' ? ([['training', 'Training']] as [Kind, string][]) : []),
-    ...(rules.editAny || origKind === 'idle' ? ([['idle', 'Idle']] as [Kind, string][]) : []),
+    ...(rules.editAny || rules.editTeam || origKind === 'training'
+      ? ([['training', 'Training']] as [Kind, string][])
+      : []),
+    ...(rules.editAny || rules.editTeam || origKind === 'idle'
+      ? ([['idle', 'Idle']] as [Kind, string][])
+      : []),
   ];
   const working = metrics(M, [], f.s, f.e).workingDays;
   const others = data.resources
@@ -420,7 +436,10 @@ export function AllocateDrawer({
               {people.length ? (
                 people.map((r) => {
                   const sel = rids.has(r.id);
-                  const ok = rules.inScope(r);
+                  const ok =
+                    f.t === 'training' || f.t === 'idle' || f.t === 'internal'
+                      ? rules.inTeam(r)
+                      : rules.inScope(r);
                   const toggle = () => {
                     if (!ok) return;
                     const n = new Set(rids);

@@ -3,17 +3,19 @@
  * and computes the day matrix in the browser with the same engine as the prototype (display only — the server
  * re-checks and recomputes everything that is stored).
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  addDays,
-  availability,
-  buildMatrix,
-  statusAt,
-  type Matrix,
-  type Range,
-  type State,
-} from '@pulse/core';
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { availability, buildMatrix, statusAt, type Matrix, type Range, type State } from '@pulse/core';
 import { getJson } from '../lib/api';
+import { horizonOf, makeCalc, type Calc } from '../lib/calc';
 import { useWorkingDate } from '../components/WorkingDate';
 
 export interface ResourceView {
@@ -73,6 +75,8 @@ export interface ProjectView {
 }
 export interface StudioState {
   today: string;
+  /** Bookings that ended before this date are not loaded (P-26 history window). */
+  historyFrom?: string;
   dataVersion: string;
   settings: State['settings'] & { proficiencyLevels?: string[]; disciplines: string[] };
   settingsVersions: Record<string, number>;
@@ -89,6 +93,9 @@ interface StudioValue {
   error: string | null;
   reload: () => Promise<void>;
   M: Matrix | null;
+  /** Shared calculation context for the working date (lib/calc.ts); null until loaded. */
+  calc: Calc | null;
+  horizon: ReturnType<typeof horizonOf> | null;
   R: (id: string | null | undefined) => ResourceView | undefined;
   CL: (id: string | null | undefined) => ClientView | undefined;
   PR: (id: string | null | undefined) => ProjectView | undefined;
@@ -96,41 +103,34 @@ interface StudioValue {
 
 const Ctx = createContext<StudioValue | null>(null);
 
-/** Matrix horizon (prototype horizon()): earliest booking → 180 days past the latest of data end, today, date. */
-function horizon(s: StudioState, date: string) {
-  let start: string | null = null,
-    dataEnd: string | null = null;
-  for (const id in s.alloc)
-    for (const x of s.alloc[id]!) {
-      if (!start || x.s < start) start = x.s;
-      if (x.t !== 'leave' && (!dataEnd || x.e > dataEnd)) dataEnd = x.e;
-    }
-  if (!start) start = addDays(s.today, -60);
-  if (!dataEnd) dataEnd = s.today;
-  const end = addDays([dataEnd, s.today, date].sort().pop()!, 180);
-  return { start: start < addDays(date, -60) ? start : addDays(date, -60), end, planEnd: end };
-}
-
 export function StudioProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<StudioState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { date } = useWorkingDate();
-  const reload = useCallback(async () => {
+  // Only the newest request may update the screen, so a slow older response never overwrites newer data.
+  const seq = useRef(0);
+  const load = useCallback(async () => {
+    const mine = ++seq.current;
     try {
-      setData(await getJson<StudioState>('/api/state'));
-      setError(null);
+      const d = await getJson<StudioState>('/api/state');
+      if (mine === seq.current) {
+        setData(d);
+        setError(null);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (mine === seq.current) setError(e instanceof Error ? e.message : String(e));
     }
   }, []);
+  const reload = load;
   useEffect(() => {
-    let live = true;
+    const mine = ++seq.current;
     getJson<StudioState>('/api/state')
-      .then((d) => live && setData(d))
-      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : String(e)));
-    return () => {
-      live = false;
-    };
+      .then((d) => {
+        if (mine === seq.current) setData(d);
+      })
+      .catch((e: unknown) => {
+        if (mine === seq.current) setError(e instanceof Error ? e.message : String(e));
+      });
   }, []);
   const maps = useMemo(() => {
     if (!data) return null;
@@ -140,21 +140,29 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       pro: new Map(data.projects.map((p) => [p.id, p])),
     };
   }, [data]);
+  // The horizon depends on the working date only when the date falls outside the loaded data, so moving
+  // through dates normally reuses the same matrix (it is rebuilt only when the data or horizon change).
+  const hz = data ? horizonOf(data, date) : null;
+  const hzKey = hz ? `${hz.start}|${hz.end}` : '';
+  const horizon = useMemo(() => hz, [data, hzKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const M = useMemo(
-    () => (data ? buildMatrix(data as unknown as State, horizon(data, date)) : null),
-    [data, date],
+    () => (data && horizon ? buildMatrix(data as unknown as State, horizon) : null),
+    [data, horizon],
   );
+  const calc = useMemo(() => (data && M ? makeCalc(data, M, date) : null), [data, M, date]);
   const value = useMemo<StudioValue>(
     () => ({
       data,
       error,
       reload,
       M,
+      calc,
+      horizon,
       R: (id) => (id ? maps?.res.get(id) : undefined),
       CL: (id) => (id ? maps?.cli.get(id) : undefined),
       PR: (id) => (id ? maps?.pro.get(id) : undefined),
     }),
-    [data, error, reload, M, maps],
+    [data, error, reload, M, calc, horizon, maps],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -171,5 +179,9 @@ export function personToday(M: Matrix, id: string, iso: string) {
   return { st: s.st, ref: s.ref, multi: s.multi, a: availability(M, id, iso) };
 }
 
-export const OPEN = (p: Pick<ProjectView, 'status' | 'archived'>) =>
-  !['Closed', 'Completed'].includes(p.status) && !p.archived;
+export { OPEN } from '../lib/calc';
+
+/** The shared calculation context (lib/calc.ts) for the working date, or null while loading. */
+export function useCalc(): Calc | null {
+  return useStudio().calc;
+}

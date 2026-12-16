@@ -1,16 +1,26 @@
 import { Link } from 'react-router-dom';
 import icon from '../assets/pulse-icon-96.png';
 import { Icon } from '../icons';
+import { useEffect } from 'react';
 import { dayLabel, shiftDay, todayIso, weekdayLabel } from '../lib/date';
+import { setSoundEnabled } from '../lib/sound';
 import { useAuth } from '../auth/AuthContext';
+import { useStudio } from '../data/studio';
 import { ProfileMenu } from './ProfileMenu';
-import { useWorkingDate } from './WorkingDate';
+import { GlobalSearch } from './Search';
+import { useWorkingDate, WorkingDateSync } from './WorkingDate';
 
 export function Header({ onToggleNav }: { onToggleNav: () => void }) {
   const { date, setDate } = useWorkingDate();
-  const { toggleTheme } = useAuth();
+  const { toggleTheme, me, setPreferences } = useAuth();
+  const { data } = useStudio();
+  // "Today" is the studio's today (studio time zone setting) once the studio data has loaded.
+  const today = data?.today ?? null;
+  const sound = !!me?.preferences.sound;
+  useEffect(() => setSoundEnabled(sound), [sound]);
   return (
     <header className="hdr">
+      <WorkingDateSync today={today} />
       <button className="ibtn menu-btn" onClick={onToggleNav} aria-label="Open navigation">
         <Icon name="menu" />
       </button>
@@ -22,7 +32,12 @@ export function Header({ onToggleNav }: { onToggleNav: () => void }) {
         </span>
       </Link>
       <div className="datebar" role="group" aria-label="Selected date">
-        <button className="ibtn" onClick={() => setDate(shiftDay(date, -1))} aria-label="Previous day">
+        <button
+          className="ibtn"
+          onClick={() => setDate(shiftDay(date, -1))}
+          aria-label="Previous day"
+          title="Previous day ([)"
+        >
           <Icon name="left" />
         </button>
         <label className="d-main" title="Pick a date">
@@ -39,20 +54,29 @@ export function Header({ onToggleNav }: { onToggleNav: () => void }) {
             onChange={(e) => setDate(e.target.value)}
           />
         </label>
-        <button className="ibtn" onClick={() => setDate(shiftDay(date, 1))} aria-label="Next day">
+        <button
+          className="ibtn"
+          onClick={() => setDate(shiftDay(date, 1))}
+          aria-label="Next day"
+          title="Next day (])"
+        >
           <Icon name="right" />
         </button>
-        <button className="tbtn" onClick={() => setDate(todayIso())}>
+        <button className="tbtn" onClick={() => setDate(today ?? todayIso())} title="Today (t)">
           Today
         </button>
       </div>
       <div className="grow" />
-      <div className="search" title="Search arrives with the resource and project modules (Phase 3)">
-        <span aria-hidden="true">
-          <Icon name="search" />
-        </span>
-        <input placeholder="Search people, clients, projects…" aria-label="Global search" disabled />
-      </div>
+      <GlobalSearch />
+      <button
+        className="ibtn"
+        onClick={() => setPreferences({ sound: !sound })}
+        aria-label="Sound"
+        aria-pressed={sound}
+        title={sound ? 'Sound on' : 'Sound off'}
+      >
+        <Icon name={sound ? 'snd' : 'mute'} />
+      </button>
       <button
         className="ibtn"
         onClick={() => void toggleTheme()}

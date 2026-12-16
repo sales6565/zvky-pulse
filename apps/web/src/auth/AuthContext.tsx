@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { MeResponse, Permission, Theme } from '@pulse/shared';
+import type { MeResponse, Permission, Preferences, Theme } from '@pulse/shared';
 import { api, ApiError, setCsrfToken, setUnauthenticatedHandler } from '../lib/api';
 import { applyTheme, nextTheme } from '../lib/theme';
 
@@ -22,6 +22,8 @@ interface AuthApi {
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<void>;
   toggleTheme: () => Promise<void>;
+  /** Saves preferences on the server (never in browser storage); the screen updates at once. */
+  setPreferences: (p: Partial<Omit<Preferences, 'theme'>>) => void;
 }
 
 const Ctx = createContext<AuthApi | null>(null);
@@ -87,6 +89,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!me) return;
         setState({ kind: 'authenticated', me: { ...me, preferences: { ...me.preferences, theme } } });
         await api('PUT', '/api/me/preferences', { theme }).catch(() => undefined);
+      },
+      setPreferences: (p) => {
+        setState((s) =>
+          s.kind === 'authenticated'
+            ? { kind: 'authenticated', me: { ...s.me, preferences: { ...s.me.preferences, ...p } } }
+            : s,
+        );
+        void api('PUT', '/api/me/preferences', p).catch(() => undefined);
       },
     };
   }, [state, load]);

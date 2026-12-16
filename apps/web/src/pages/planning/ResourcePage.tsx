@@ -1,7 +1,7 @@
 /**
  * Resource profile (prototype VIEWS.resource): today, producer/lead, current booking end, availability,
- * bookings (edit, assign to project), leave (read-only until Phase 4), details and change history.
- * The timeline arrives with the booking grid in Phase 4.
+ * timeline (same cells and colours as the booking grid), bookings (edit, assign to project), leave
+ * (add / edit / cancel through the leave dialog), details and change history.
  */
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -24,6 +24,10 @@ import { Icon } from '../../icons';
 import { personToday, useStudio, type ProjectView, type ResourceView } from '../../data/studio';
 import { AuditTable, useFetch } from '../admin/common';
 import { AllocateDrawer, MapModal, type AllocateInit } from './AllocateDrawer';
+import { usePlanning } from './actions';
+import { useLeaveScope } from './LeaveModals';
+import { Timeline } from '../../components/schedule';
+import { weekStart } from '../../lib/calc';
 import { ResourceDrawer } from './ResourceDrawer';
 
 /** Producer / lead for a booking; client-level bookings fall back to the client's projects (prototype ownersFor). */
@@ -45,7 +49,7 @@ export function ownersFor(ref: Range | null, r: ResourceView, projects: ProjectV
 
 export function ResourcePage() {
   const { id } = useParams();
-  const { data, M, R, PR, error, reload } = useStudio();
+  const { data, M, R, PR, error, reload, calc, horizon } = useStudio();
   const { date } = useWorkingDate();
   const { can } = useAuth();
   const label = useRefLabel();
@@ -56,6 +60,8 @@ export function ResourcePage() {
   const [allHistory, setAllHistory] = useState(false);
   const canHistory = can('resources.edit') || can('bookings.edit') || can('audit.view');
   const hist = useFetch<{ entries: AuditEntry[] }>(canHistory && id ? `/api/resources/${id}/history` : null);
+  const plan = usePlanning(hist.reload);
+  const leaveScope = useLeaveScope();
 
   if (error && !data) return <ErrorBlock message={error} onRetry={reload} />;
   if (!data || !M) return <LoadingBlock label="Loading profile…" />;
@@ -157,6 +163,24 @@ export function ResourcePage() {
           </span>
         </div>
       </div>
+      {calc && horizon && (
+        <div className="sec">
+          <div className="sec-h">
+            <h2>Timeline</h2>
+            <span className="muted small">Click a day to see or change it</span>
+          </div>
+          <Timeline
+            c={calc}
+            rows={[{ r }]}
+            from={[weekStart(addDays(date, -28)), horizon.start].sort()[1]!}
+            to={horizon.end}
+            cw={14}
+            compact
+            onCell={plan.openCell}
+            testId="resource-timeline"
+          />
+        </div>
+      )}
       <div className="cols c2">
         <div className="sec">
           <div className="sec-h">
@@ -241,7 +265,13 @@ export function ResourcePage() {
         <div className="sec">
           <div className="sec-h">
             <h2>Leave</h2>
-            <span className="muted small">Leave is managed on the Leave page (coming next phase)</span>
+            {leaveScope(r) && (
+              <div className="acts">
+                <button className="btn sm" onClick={() => plan.leave(r.id, date)} data-testid="add-leave">
+                  <Icon name="plus" /> Add leave
+                </button>
+              </div>
+            )}
           </div>
           {leaves.length ? (
             <table className="t">
@@ -254,6 +284,17 @@ export function ResourcePage() {
                       {x.e !== x.s ? ' – ' + fmt(x.e, { y: 1 }) : ''}
                     </td>
                     <td className="small muted">{x.note ?? ''}</td>
+                    <td className="right">
+                      {leaveScope(r) && (
+                        <button
+                          className="btn sm ghost"
+                          aria-label={`Edit leave ${fmt(x.s)}`}
+                          onClick={() => plan.leave(r.id, x.s, x.id)}
+                        >
+                          <Icon name="edit" />
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -353,6 +394,7 @@ export function ResourcePage() {
         <MapModal rid={r.id} range={mapping} onClose={() => setMapping(null)} onSaved={(m) => void done(m)} />
       )}
       {node}
+      {plan.node}
     </>
   );
 }

@@ -1,7 +1,7 @@
 /**
  * Projects & Clients (prototype VIEWS.projects, VIEWS.project, VIEWS.client), with Phase 3 lifecycle:
  * close / archive / reopen projects (X2, P-14), archive clients, the client-level pool with "Assign to project"
- * (B-01) and read-only change history. The team timeline arrives with the booking grid in Phase 4.
+ * (B-01), read-only change history, the project team timeline and the client six-week table (Phase 4).
  */
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -25,6 +25,10 @@ import { OPEN, useStudio, type ClientView, type ProjectView } from '../../data/s
 import { AuditTable, useFetch } from '../admin/common';
 import { AllocateDrawer, MapModal, useBookingRules, type AllocateInit } from './AllocateDrawer';
 import { ClientModal, ProjectDrawer } from './MasterForms';
+import { usePlanning } from './actions';
+import { SixWeekTable, Timeline } from '../../components/schedule';
+import { weekStart } from '../../lib/calc';
+import { addDays } from '@pulse/core';
 
 const leadNames = (p: ProjectView) => p.leads.map((l) => l.name).join(', ');
 
@@ -305,11 +309,12 @@ export function ProjectsPage() {
 
 export function ProjectPage() {
   const { id } = useParams();
-  const { data, M, R, CL, PR, error, reload } = useStudio();
+  const { data, M, R, CL, PR, error, reload, calc, horizon } = useStudio();
   const { date } = useWorkingDate();
   const { can } = useAuth();
   const canEdit = useCanEditProject();
   const rules = useBookingRules();
+  const plan = usePlanning();
   const { toast, node } = useToast();
   const [editing, setEditing] = useState(false);
   const [assign, setAssign] = useState<AllocateInit | null>(null);
@@ -443,6 +448,23 @@ export function ProjectPage() {
           Its history is kept{editable ? '; reopen it to book people again' : ''}.
         </div>
       )}
+      {calc && horizon && current.length > 0 && (
+        <div className="sec">
+          <div className="sec-h">
+            <h2>Team timeline</h2>
+            <span className="count-pill">{current.length}</span>
+          </div>
+          <Timeline
+            c={calc}
+            rows={current.map((x) => ({ r: x.r }))}
+            from={[addDays(weekStart(date), -14), horizon.start].sort()[1]!}
+            to={horizon.end}
+            cw={14}
+            onCell={plan.openCell}
+            testId="project-timeline"
+          />
+        </div>
+      )}
       <div className="sec">
         <div className="sec-h">
           <h2>People on this project</h2>
@@ -572,16 +594,18 @@ export function ProjectPage() {
         />
       )}
       {node}
+      {plan.node}
     </>
   );
 }
 
 export function ClientPage() {
   const { id } = useParams();
-  const { data, M, CL, error, reload } = useStudio();
+  const { data, M, CL, error, reload, calc } = useStudio();
   const { date } = useWorkingDate();
   const { can } = useAuth();
   const nav = useNavigate();
+  const plan = usePlanning();
   const { toast, node } = useToast();
   const [form, setForm] = useState<null | 'client' | 'project'>(null);
   const [busy, setBusy] = useState(false);
@@ -699,7 +723,24 @@ export function ClientPage() {
       </div>
       <div className="sec">
         <div className="sec-h">
-          <h2>People booked today</h2>
+          <h2>People · next 6 weeks</h2>
+        </div>
+        {ppl.length && calc ? (
+          <div data-testid="client-6w">
+            <SixWeekTable
+              c={calc}
+              rows={ppl.map((x) => ({ r: x.r, st: x.st }))}
+              legend={false}
+              onCell={plan.openCell}
+            />
+          </div>
+        ) : (
+          <div className="empty small">Nobody is booked on this client today.</div>
+        )}
+      </div>
+      <div className="sec">
+        <div className="sec-h">
+          <h2>Today by project</h2>
         </div>
         {ppl.length ? (
           <table className="t">
@@ -761,6 +802,7 @@ export function ClientPage() {
         />
       )}
       {node}
+      {plan.node}
     </>
   );
 }

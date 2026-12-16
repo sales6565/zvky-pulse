@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { NAV_PERMISSION, type Permission } from '@pulse/shared';
 import { useAuth } from './auth/AuthContext';
 import { Header } from './components/Header';
@@ -20,7 +20,13 @@ import {
 } from './pages/auth/Gate';
 import { NotFound } from './pages/NotFound';
 import { PAGES, Placeholder } from './pages/Placeholder';
-import { StudioProvider } from './data/studio';
+import { StudioProvider, useStudio } from './data/studio';
+import { Icon } from './icons';
+import { BookingsPage } from './pages/planning/BookingsPage';
+import { DashboardPage } from './pages/planning/DashboardPage';
+import { LeavePage } from './pages/planning/LeavePage';
+import { LoadPage } from './pages/planning/LoadPage';
+import { ReportsPage } from './pages/planning/ReportsPage';
 import { ListsPage } from './pages/planning/ListsPage';
 import { ClientPage, ProjectPage, ProjectsPage } from './pages/planning/ProjectsPage';
 import { ResourcePage } from './pages/planning/ResourcePage';
@@ -51,24 +57,74 @@ function Protected() {
       <Navigate to={`/login?returnTo=${encodeURIComponent(pathname + search)}`} replace />
     );
   return (
-    <>
+    <StudioProvider>
       <Header onToggleNav={() => setOpenOn(navOpen ? null : pathname)} />
       <div className="shell">
         <Nav />
         <main id="main" tabIndex={-1}>
-          <StudioProvider>
-            <Outlet />
-          </StudioProvider>
+          <BackButton />
+          <Outlet />
         </main>
       </div>
-    </>
+    </StudioProvider>
   );
 }
 
-/** Phase 3 screens; the other nav items stay placeholders until their phase. */
+const PAGE_NAME: Record<string, string> = {
+  dashboard: 'Dashboard',
+  bookings: 'Bookings',
+  resources: 'Resources',
+  load: 'Load',
+  projects: 'Projects',
+  leave: 'Leave',
+  reports: 'Reports',
+  tutorials: 'Tutorials',
+  lists: 'Skills & levels',
+  admin: 'Administration',
+};
+
+/** "Back to …" (prototype backHtml): shown after moving between pages, names the page you came from. */
+function BackButton() {
+  const { pathname } = useLocation();
+  const nav = useNavigate();
+  const { R, PR, CL } = useStudio();
+  // Path history kept in state and adjusted during render when the path changes (no refs read in render).
+  const [s, setS] = useState<string[]>([pathname]);
+  if (s[s.length - 1] !== pathname) {
+    const next = s[s.length - 2] === pathname ? s.slice(0, -1) : [...s, pathname].slice(-50);
+    setS(next);
+  }
+  const prev = s.length > 1 ? s[s.length - 2]! : null;
+  if (!prev && pathname === '/dashboard') return null;
+  const [name, arg] = (prev ?? '/dashboard').split('/').filter(Boolean);
+  const label =
+    (name === 'resources' && arg && R(arg)?.name) ||
+    (name === 'projects' && arg && PR(arg)?.name) ||
+    (name === 'clients' && arg && CL(arg)?.name) ||
+    PAGE_NAME[name ?? 'dashboard'] ||
+    'previous page';
+  return (
+    <button
+      className="backbtn no-print"
+      onClick={() => (prev ? nav(-1) : nav('/dashboard'))}
+      title="Go back"
+      data-testid="back"
+    >
+      <Icon name="left" />
+      <span>Back to {label}</span>
+    </button>
+  );
+}
+
+/** Built screens (Phases 3–4). Tutorials stays a placeholder: the prototype's tutorial text names real people. */
 const BUILT: Record<string, () => ReactNode> = {
+  dashboard: () => <DashboardPage />,
+  bookings: () => <BookingsPage />,
   resources: () => <ResourcesPage />,
+  load: () => <LoadPage />,
   projects: () => <ProjectsPage />,
+  leave: () => <LeavePage />,
+  reports: () => <ReportsPage />,
 };
 
 /** Page-level permission gate (UX only; the API enforces the same permission). */

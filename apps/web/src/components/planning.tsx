@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { fmt, ST, type Range } from '@pulse/core';
 import { isMeaningfulReason, MIN_REASON_LENGTH, type BookingPlan, type ConflictMode } from '@pulse/shared';
 import { ApiError } from '../lib/api';
+import { playSound } from '../lib/sound';
 import { Icon } from '../icons';
 import { useStudio, type ResourceView } from '../data/studio';
 
@@ -364,6 +365,11 @@ export function ConfirmPanel({
               {a.pct && a.pct < 100 ? ` · ${a.pct}%` : ''}
             </div>
           ))}
+          {(p.kept ?? []).map((a) => (
+            <div key={'k' + a.id} className="small">
+              • Stays booked under the leave: {label(a) || a.t} · {rng(a)}
+            </div>
+          ))}
           {p.changed
             .filter((a) => !p.conflicts.some((c) => c.id === a.id))
             .map((a) => (
@@ -434,6 +440,7 @@ export function useToast() {
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
     if (!msg) return;
+    playSound('save');
     const t = setTimeout(() => setMsg(null), 3200);
     return () => clearTimeout(t);
   }, [msg]);
