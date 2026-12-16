@@ -1,66 +1,58 @@
 # Architecture
 
-Status: **Proposed (Phase 0)** — awaiting owner approval and the handoff audit.
+Status: **Final proposal (Phase 0)** — provisionally approved by the owner (see `DECISIONS.md` A-01…A-10).
 
-## Overview
+## Context
+~110 resources (artists/animators, who do not log in), 30–60 open projects, ~20 clients, a few
+thousand booking ranges a year, < 40 users, rarely > 10 concurrent. Correctness and maintainability
+matter far more than scale. Numbers must be identical on every screen, report and export, so they are
+computed in one place: the PulseCore engine.
 
+## Shape
 ```
-Browser (React SPA, same origin)
-   │  HTTPS, session cookie, CSRF token
+Browser: React SPA (Vite + TS)
+   │  same origin, HTTPS, session cookie + CSRF header
+   │  uses @pulse/core client-side for instant views; polls /api/state?since=<dataVersion>
    ▼
-Node.js process (Express) ─── serves apps/web/dist (static, cached)
-   │  /api/*  JSON REST
-   │  middleware: helmet → request id/log → session → CSRF → rate limit
-   │              → auth (session user) → RBAC → zod validation
-   │  routes → services (transactions, version check, audit) → packages/core (pure logic)
+Node.js process: Express (TS)  — serves apps/web/dist and /api
+   middleware: helmet(CSP) → request id + pino → session (MariaDB) → CSRF → rate limit
+               → authenticate → authorise(role) → zod validate
+   routes → services → repositories (Prisma) ; services call @pulse/core
+   services: one DB transaction per write; version check; activity_log row; bump data_version
+   imports:  SheetJS ≥0.20.3 (cellStyles) → core.parsePlanner/parseRunning/incomingFrom/mergeImport
+   exports:  ExcelJS (MIS planner + running list, executive Excel), jsPDF + Unicode font (executive PDF)
    ▼
-Prisma Client + @prisma/adapter-mariadb (pure JS driver)
-   ▼
-MariaDB (app schema, sessions, audit_log, MIS staging)
-
-Google Workspace OIDC  ◄── /api/auth/login, /api/auth/callback
+Prisma 7 Client + @prisma/adapter-mariadb (pure JS driver)  ──►  MariaDB ≥10.6
+Google Workspace OIDC (openid-client) ◄── /api/auth/login, /api/auth/callback
 ```
 
-## Why this shape
-
-- **One process, one origin.** Fits GoDaddy Node.js hosting (Passenger-style "Node.js
-  App" or a small VPS), removes CORS, and lets cookies be `SameSite=Lax`.
-- **Pure-JS database driver.** Prisma 7's driver adapter avoids shipping a native
-  query engine compiled for an unknown host OS / OpenSSL version.
-- **`packages/core` holds the validated calculation engine** ported from the
-  prototype, with no I/O. The server uses it as the authority; the client may use
-  it for instant previews. Golden tests from the handoff reference data pin its
-  behaviour.
-- **Stateless app processes.** Sessions and rate-limit counters live in MariaDB, so
-  multiple worker processes (Passenger may spawn several) behave correctly.
-
-## Layers
-
-| Layer | Responsibility | Location |
+## Packages
+| Package | Contents | Depends on |
 |---|---|---|
-| UI | Screens, routing, forms, tables, charts — ported from prototype | `apps/web/src` |
-| API client | Typed fetch wrapper, CSRF header, 401/409 handling | `apps/web/src/api` |
-| Contracts | zod schemas + inferred types shared by both sides | `packages/shared` |
-| Routes | HTTP mapping only | `apps/server/src/routes` |
-| Services | Transactions, RBAC detail, optimistic locking, audit | `apps/server/src/services` |
-| Domain | Calculations, rules, MIS parsing/mapping | `packages/core` |
-| Data | Prisma schema, migrations | `prisma/` |
+| `packages/core` | Ported PulseCore: dates, parsing, merge, matrix, metrics, availability, allocation, warnings, snapshots/diffs, colours, report aggregations. Pure, no I/O; SheetJS passed in | — |
+| `packages/shared` | zod schemas, API types, permission map (role → capabilities) | core types |
+| `apps/server` | Express app, auth, RBAC, services, repositories, import/export, PDF | core, shared, Prisma |
+| `apps/web` | React UI ported from the prototype (same CSS tokens/classes) | core, shared |
+
+## Key design choices
+- **State model:** the server loads the full dataset (small) and builds the engine's `state`
+  (`{settings, resources, clients, projects, alloc, …}`) exactly as the prototype does. A cached copy is
+  keyed by `data_version`; any write bumps it. The client receives the same state via `/api/state`.
+- **Writes mirror prototype semantics:** e.g. allocation = load the person's ranges, check
+  `alloc_version`, run `core.applyAllocation(ranges, prop, mode)`, replace that person's ranges in one
+  transaction, log old/new, bump versions.
+- **Executive report** data is produced only by the server for users on the access list; PDF/Excel are
+  generated server-side so the restriction applies to exports too.
+- **Repository layer** isolates Prisma; if the host cannot run Prisma 7 (Node < 20.19), Prisma 6 or a
+  plain `mysql2` implementation can be swapped in without touching services.
+- **IDs:** prototype slug IDs retained (engine, snapshots and imports depend on them).
+- **Time:** dates are calendar dates (no time zone); timestamps UTC; "today" defaults to Asia/Kolkata.
 
 ## Cross-cutting
+Concurrency (versions + 409), audit (activity_log in-transaction), logging (pino JSON; no personal
+data beyond user id/name), health endpoints, config validated at boot, graceful shutdown (Passenger
+compatible), self-hosted assets only.
 
-- **Concurrency:** every editable row has `version`; updates use
-  `WHERE id = ? AND version = ?`; zero rows → 409 with the current record so the UI
-  can show "changed by X at T".
-- **Audit:** `audit_log(actor, action, entity, entity_id, before, after, ip, at)`.
-- **Logging:** structured JSON (pino) to stdout and a rotating file if the host
-  does not capture stdout; request id on every line; no personal data in logs
-  beyond user id.
-- **Errors:** one error handler; clients get a code + message, never stack traces.
-- **Health:** `GET /api/health` (process up) and `GET /api/health/ready` (DB reachable,
-  migrations applied) — no auth, no sensitive detail.
-- **Time:** stored UTC, displayed Asia/Kolkata (pending Q-07).
-
-## Out of scope unless approved
-
-Real-time collaboration, background job queues, Redis, microservices, mobile apps,
-any AI features.
+## Not included (unless approved)
+Redis, Docker in production, microservices, WebSockets (polling suffices), headless Chromium, any AI
+features, salary/cost/rate data.

@@ -12,6 +12,22 @@ turns that prototype into a secure, multi-user production web application.
 
 The prototype is the reference for UI/UX, branding, navigation, features, business
 rules, calculations, MIS import/export, reporting and acceptance criteria.
+
+**Domain in one paragraph.** Every week MIS sends two Excel files: a *Studio Planner* (one row
+per artist, one column per calendar day; each cell is a client name, `Idle`, `Leave`, a training
+or internal label) and a *Running Project List* (projects per producer and lead). Pulse turns them
+into booking ranges per person and computes a **day matrix** (one status per person per day: Off,
+Booked, Internal, Idle, Leave, Training, Not booked, Not active), from which every count, load %,
+availability, warning, report and MIS export is derived. ~105 artists are *resources* (they do not
+log in); users are the owner/admin, managers, producers, leads, MIS and viewers. Long term Pulse
+owns the bookings and exports the MIS-format files. Artists' contact details are **never** stored.
+
+**The handoff package** lives unpacked in git-ignored `handoff/PULSE-developer-handoff/`
+(not in the repo; ask the owner for the ZIP if absent). Key files: `docs/04-business-rules.md`
+(every formula), `docs/05-mis-import.md`, `docs/06-mis-export.md`, `docs/07-users-and-permissions.md`,
+`docs/10-acceptance-tests.md`, `prototype/src/app.js` (lines 1–747 = PulseCore engine),
+`reference/run-reference.js` + `expected-2026-12-08.json` (golden figures). Phase 0 audit:
+`docs/phase-0/PHASE0_REPORT.md`.
 **Preserve all approved functionality. Never remove, simplify or redesign a feature
 without the owner's written approval** (record approvals in `DECISIONS.md`).
 
@@ -22,8 +38,8 @@ without the owner's written approval** (record approvals in `DECISIONS.md`).
 | Frontend | React + TypeScript + Vite |
 | Backend | Node.js + Express (TypeScript) |
 | Database | MariaDB |
-| ORM | Prisma, `mysql` provider + `@prisma/adapter-mariadb` driver adapter |
-| Auth | Google Workspace OAuth 2.0 / OIDC, `zvky.com` domain only (pending D-03) |
+| ORM | Prisma 7, `mysql` provider + `@prisma/adapter-mariadb`, behind a repository layer (Prisma 6 fallback if host Node < 20.19) |
+| Auth | Google Workspace OAuth 2.0 / OIDC, invite-only, domain per B-15 |
 | Tests | Vitest (unit/integration), Playwright (end-to-end) |
 | Source control | GitHub private repo `sales6565/zvky-pulse` |
 | Hosting | GoDaddy Node.js hosting + MariaDB, deployed from GitHub Actions |
@@ -37,18 +53,27 @@ as a data store, any runtime dependency on Claude or another AI API.
    `PROGRESS.md`). At the end of a phase, report: completed work, files changed,
    test results, known issues, decisions needing approval, commit summary, next
    steps — then stop and wait for approval.
-2. **No push, no deploy without explicit approval** in the current conversation.
-   Approval for one push does not cover the next.
+2. **Local commits are fine. Push, merge to `main`, and any deployment each need the
+   owner's explicit approval** in the current conversation; approval for one does not cover
+   the next. Review the complete staged diff before every push.
 3. **Never commit secrets or confidential data:** `.env*` (except `.env.example`),
    credentials, OAuth secrets, API keys, SSH keys, database dumps/backups, MIS
-   Excel files, real employee names/emails/salaries/rates, the handoff ZIP or its
-   raw seed data. Check `git diff --cached` before every commit. Development and
-   tests use **synthetic data only** (`prisma/seed/` generates it).
+   Excel files, the handoff ZIP or anything copied from `handoff/` (seed.js, Pulse.html,
+   expected JSON, the docs verbatim), and **real names of staff, stakeholders or clients** —
+   in code, tests, fixtures, comments, docs or commit messages. Refer to people by role and
+   to clients as "Client A/B". Check `git diff --cached` before every commit and grep it for
+   names from the handoff. Development and CI use **synthetic data only**
+   (`prisma/seed/` generates it); a pseudonymised MIS fixture only if B-12 is approved.
 4. **No undocumented business assumptions.** If a rule is not in the handoff
    spec, add it to `DECISIONS.md` as *Open* and ask. Do not guess.
-5. **Calculations.** Reuse the prototype's validated calculation engine; port it
-   into `packages/core` as pure TypeScript with no I/O. Every function is covered
-   by tests that replay the handoff reference data / acceptance tests.
+5. **Calculations.** Port PulseCore (`app.js` lines 1–747) into `packages/core` as pure
+   TypeScript with **no behaviour change**. It must reproduce `expected-2026-12-08.json`
+   (105 people, 0 failures — the Phase 0 baseline) and match the original engine on identical
+   inputs (legacy-oracle tests). Known spec/engine discrepancies (X1–X12 in `DECISIONS.md`)
+   are not "fixed" without an owner decision.
+5a. **Excel.** Read MIS files with SheetJS ≥ 0.20.3 (vendor tarball; npm 0.18.5 is vulnerable)
+   using `cellStyles: true` (red header = holiday). Write MIS files with ExcelJS. Never read the
+   Info sheet's contact columns; never persist raw uploads unless B-09 says otherwise.
 6. **Server is the authority.** All permission checks, validation and
    calculations that affect stored data run on the server. The client may
    duplicate them for UX only.
@@ -63,6 +88,17 @@ as a data store, any runtime dependency on Claude or another AI API.
 10. Keep the docs current: update `PROGRESS.md` at the end of each work session,
     `DECISIONS.md` when anything is decided, `CHANGELOG.md` per release,
     `DATABASE.md`/`API.md` when schema or endpoints change.
+
+## Product rules that are easy to get wrong
+- Weekends/holidays are **never** idle (MIS writes "Idle" in weekend cells). Leave, training and
+  internal are never idle. "Not booked" is available but **not** idle.
+- Booked count = client + internal. Load % = (booked + internal) ÷ scheduled days; averages are
+  the mean of per-person %. Animator = primary skill matches `/anim/i`.
+- Idle ranges always yield; leave sits on top of bookings without deleting them.
+- Imports never overwrite fields a user edited (`edited` map) and keep manual ranges.
+- Colours are fixed: booked green, idle red, training orange, leave grey; no client may use
+  red/orange. Nav stays at 8 items.
+- No hard deletes of people or projects (deactivate / close).
 
 ## Repository layout (target — created in Phase 1)
 

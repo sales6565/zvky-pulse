@@ -1,13 +1,20 @@
 # Deployment
 
-Status: **Requirements only (Phase 0).** Nothing here is final until the GoDaddy
+Status: **Requirements only (Phase 0; compatibility requirements updated from the audit).** Nothing here is final until the GoDaddy
 hosting specifications are confirmed. No root, Docker, PM2, Nginx or unrestricted
 SSH is assumed.
 
 ## Target
-- Production: `https://pulse.zvky.com` (Q-09). Staging: proposed
-  `https://pulse-staging.zvky.com` with a separate database (Q-10).
+- Production: `https://pulse.zvky.com` (B-17). Staging: proposed
+  `https://pulse-staging.zvky.com` with a separate database (B-17).
 - One Node.js application serving SPA + API; MariaDB on the same host or GoDaddy-managed.
+
+## Compatibility requirements (from the audit)
+- Node.js **^20.19, ^22.12 or ≥ 24** (Prisma 7). If only Node 18 is offered, fall back to Prisma 6.
+- MariaDB **≥ 10.6**, utf8mb4; a DB user able to run DDL for migrations.
+- ~512 MB RAM for the Node process (MIS import parse peaks at ~170 MB in tests).
+- Outbound HTTPS to Google OIDC endpoints.
+- No headless Chromium, Redis or Docker required.
 
 ## Hosting questions (please answer before Phase 8)
 
@@ -52,7 +59,7 @@ SSH is assumed.
 
 ## Backups
 - Nightly `mysqldump --single-transaction` via cron, compressed, 14 daily + 8 weekly
-  kept, copied off-server (destination per Q-11). Pre-deploy dump on every release.
+  kept, copied off-server (destination per B-18). Pre-deploy dump on every release.
 - Quarterly restore test into staging, recorded in `PROGRESS.md`.
 
 ## Verification checklist (per deploy)
