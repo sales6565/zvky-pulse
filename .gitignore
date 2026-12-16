@@ -1,0 +1,61 @@
+# Dependencies & builds
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+.turbo/
+
+# Environment & secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+secrets/
+
+# Handoff package and confidential data — never commit
+handoff/
+*.zip
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
+*.csv
+!tests/fixtures/synthetic/**/*.csv
+!tests/fixtures/synthetic/**/*.xlsx
+
+# Database dumps & backups
+*.sql
+*.sql.gz
+*.dump
+backups/
+!prisma/migrations/**/*.sql
+
+# Uploads & logs
+uploads/
+logs/
+*.log
+npm-debug.log*
+
+# Test artefacts
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Claude local settings
+.claude/settings.local.json
