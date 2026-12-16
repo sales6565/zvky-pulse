@@ -140,6 +140,30 @@ Refused attempts (403) are audited with outcome `denied`. Phase 3 error codes:
 | POST | /api/bookings/:id/reassign | `bookings.edit` (+ scope on both people) | `{resourceId, allocVersion, toResourceId, toAllocVersion, s?, e?, mode?, confirm?, reason?}` | `BookingResult`; only the chosen dates move; client-level bookings must be mapped first |
 | POST | /api/bookings/:id/map | `bookings.edit_any` (P-11) | `{resourceId, allocVersion, projectId, s, e, confirm?, reason?}` | `BookingResult`; maps a historical client-level booking to a project of the same client for the chosen dates only (B-01) |
 
+
+## Implemented in Phase 4 (planning screens: leave, national holidays, preferences)
+
+Same conventions and error codes as Phase 3. The dashboard, bookings grid, studio load, idle analysis, timelines and
+search are computed in the browser from `GET /api/state` with the shared engine (one matrix, `apps/web/src/lib/calc.ts`);
+they add no read endpoints. Every write below is re-checked and recomputed on the server.
+
+| Method | Path | Needs | Body | Result |
+|---|---|---|---|---|
+| GET | /api/state | `studio.view` | — | As Phase 3, plus `historyFrom`: bookings that ended before it are not sent (setting `stateHistoryDays`, default 730, P-26); holidays carry `version` |
+| POST | /api/resources/:id/day-status | `bookings.edit`; training/idle also `bookings.edit_any` **or** `bookings.edit_team` with the person in one of the user's teams (P-12/P-21); edit rights on every client booking it would change | as Phase 3 | `BookingResult`; client work shown and confirmed, never removed silently (X1/X6) |
+| POST | /api/bookings (kind training / idle / internal) | same team rule as day-status | as Phase 3 | as Phase 3 |
+| POST | /api/leave | `leave.edit` + resource scope | `LeaveCreate {resourceId, allocVersion, s, e, type, note?, confirm?, reason?}` | 201 `BookingResult`; covered bookings stay and are listed in the confirmation (`plan.kept`); before joining / after exit → 422; past → B-27 |
+| PATCH | /api/leave/:id | `leave.edit` + scope | `LeaveUpdate` (+ `resourceId`, `allocVersion`) | `BookingResult` |
+| POST | /api/leave/:id/cancel | `leave.edit` + scope | `{resourceId, allocVersion, confirm?, reason?}` | `BookingResult`; always confirmed |
+| GET | /api/holidays | `studio.view` | — | `{holidays: [{d, label, detected, version}]}` |
+| POST | /api/holidays | `holidays.edit` (+ `bookings.edit_past` and reason for a past date) | `HolidayCreate {d, label, reason?}` | 201 `{holiday}`; duplicate date → 409 `DUPLICATE` |
+| PATCH | /api/holidays/:d | same | `HolidayUpdate {version, d, label, reason?}` | `{holiday}`; moving away remembers the old date in `removedHolidays` |
+| POST | /api/holidays/:d/delete | same | `{version, reason?}` | `{deleted}`; the date is remembered in `removedHolidays` so an MIS import does not re-add it (P-22) |
+| PUT | /api/me/preferences | session + CSRF | partial `{theme?, workingDate?, chartStyle?, sound?}` | saved preferences (P-24, P-30) |
+
+Deleting a holiday uses POST (not DELETE) like the other lifecycle actions, so every state change goes through the
+same CSRF-checked POST/PATCH handling.
+
 Booking writes lock every affected person's row in id order (`SELECT … FOR UPDATE`), so concurrent writes to the
 same person are serialised and multi-person writes cannot deadlock; a failure rolls back every person. The
 conflict and replacement rules are the engine's (`findConflicts`, `applyAllocation`) — unchanged. An authorised

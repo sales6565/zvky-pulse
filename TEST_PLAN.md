@@ -88,3 +88,19 @@ with reasons (B-27) and studio-time-zone boundaries; cancel, reassign, assign to
 stale versions refused (X12); two simultaneous bookings — exactly one wins; opposite-order multi-person bookings
 complete without deadlock; a failure for one person rolls back the whole operation; audit rows for every change
 and for refused attempts; admin recovery from the production build.
+
+## Phase 4 results (2026-12-16)
+| Suite | Result |
+|---|---|
+| Unit (`unit` project) | **107 passed** — Phase 4 adds the synthetic screen-calculation test (7: status counts reconcile with booking filters, holidays never idle, explicit idle, joining/exit bounds, working days and load %, producer/lead counts, joiners/leavers, date helpers) and permission cases for `bookings.edit_team` |
+| Database integration (`db` project) | **86 passed** — Phase 4 planning 14 (team-scoped training/internal/idle and day status, other producers' client work protected, leave create/edit/cancel over bookings, permission withdrawn per user, P-11 mapping limited to edit-any, leave permission/team scope/types/employment dates/versions, past leave and holidays with reasons, studio-time-zone date boundary, concurrent leave on one person (one saves, one reloads), holiday create/rename/move/delete with versions, duplicates and audit, preferences, state history window and refusal without studio access) |
+| Reference / legacy equivalence (private) | **26 passed** — new: the web calculation module reproduces the baseline (92 booked + internal, 8 idle, 5 leave, 0 training, artists 61 %, animators 74 %, 31 active projects, 19 clients, artist/animator group sizes and bands, producer and lead project counts) |
+| End-to-end | **29 passed** — Phase 4 suite 7 (dashboard ↔ bookings reconciliation, every booking view, timeline pop-over, set day status with confirmation, leave add/cancel, holidays add/rename/delete, studio load tabs, idle analysis, global search, back button, viewer read-only + locked executive tab + server refusal, tablet layout with sticky names); screenshot and performance jobs skipped unless their variables are set |
+| Lint / format / typecheck / build | clean |
+| `npm audit --audit-level=high` | 0 high/critical; 5 moderate (unchanged) |
+
+Performance (`PHASE4_PERF_OUT=… npx playwright test zz-perf`, 140 synthetic people, 746 bookings, local build):
+`/api/state` median 36 ms (167 KB); page ready — dashboard 153 ms, bookings day 172 ms, timeline 379 ms,
+6 weeks 236 ms, studio load 150 ms, idle analysis 146 ms; date step on the timeline 131 ms (was 393 ms before
+the row memoisation and scroll change).
+

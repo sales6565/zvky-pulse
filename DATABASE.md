@@ -43,7 +43,7 @@ CHECK constraint `user_permissions_name_chk` checks the id format (`area.action`
 
 **user_team_scopes** — `(user_id, team) PK`, `team VARCHAR(64)` (a resource department), `granted_by/at`.
 
-**user_preferences** — `user_id PK → users`, `working_date DATE NULL`, `theme` (Phase 2: saved per user),
+**user_preferences** — `user_id PK → users`, `working_date DATE NULL` (Phase 4: restored at sign-in, P-30), `theme` (Phase 2: saved per user),
 `sound BOOL`, `chart_style`, `prefs JSON` (other UI choices).
 
 **report_access** — `user_id PK → users`, `is_owner BOOL`, `granted_by → users`, `granted_at` (executive
@@ -111,7 +111,9 @@ Leave is stored here as `t='leave'` (as in the prototype) — no separate leave 
 departments, disciplines, workDays, longIdleDays, endingSoonDays, statuses, priorities, leaveTypes,
 misOrder, removedHolidays; Phase 3: `studioTimeZone` (`"Asia/Kolkata"`, decides what "today" and "past" mean),
 `bookingHistoryPolicy` (`{"lockPast": true}` — past dates editable only with `bookings.edit_past`, B-27),
-`proficiencyLevels` (Beginner … Expert, P-16). (`managers`, `reportOwner`, `reportAccess` are replaced by roles and
+`proficiencyLevels` (Beginner … Expert, P-16). Phase 4: `stateHistoryDays` (default 730, minimum 90 — how far back
+GET /api/state sends finished bookings, P-26); `removedHolidays` now also records holidays deleted or moved in Pulse
+(P-22). No schema migration in Phase 4. (`managers`, `reportOwner`, `reportAccess` are replaced by roles and
 `report_access`.)
 
 ### Import, snapshots, audit

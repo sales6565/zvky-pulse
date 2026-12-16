@@ -1,8 +1,8 @@
 # Progress
 
-## Current phase: 3 (resources, clients, projects, allocations) — complete, awaiting owner approval
+## Current phase: 4 (dashboard, bookings, load, idle analysis, leave, holidays) — complete, awaiting owner approval
 
-Phases 0–2 approved 2026-12-16. Phase 3 report: `docs/phase-3/PHASE3_REPORT.md`.
+Phases 0–3 approved 2026-12-16. Phase 4 report: `docs/phase-4/PHASE4_REPORT.md`.
 
 ### 2026-12-16 — session 1 (Phase 0)
 - Phase 0 docs and audit; commits `f4338cf` and `4f48992` **pushed** to `claude/kind-darwin-c8121i`
@@ -47,11 +47,24 @@ Phases 0–2 approved 2026-12-16. Phase 3 report: `docs/phase-3/PHASE3_REPORT.md
   `npm audit`: 0 high/critical, 5 moderate (unchanged).
 - Local commits only; nothing from Phase 3 pushed (needs approval).
 
+### 2026-12-16 — session 1, continued (Phase 4)
+- Owner approved Phase 3, P-11 (mapping stays edit-any), P-12 changed (training/internal/idle for producers and
+  leads within explicitly authorised teams), B-02 kept separate; the 8 Phase 3 commits were pushed with approval.
+  CI then failed on the seed (duplicate settings key) — fixed locally in `4117d2a` (not yet pushed).
+- Built: server (`bookings.edit_team`, leave, national holidays, preferences, history window); web shared
+  calculation module `lib/calc.ts`, working date sync and shortcuts, global search, Back button, sound; dashboard,
+  bookings (6 views + day pop-over), profile/project/client timelines, studio load, idle analysis, leave board/list,
+  holidays. No migration.
+- Tests: unit 107, DB 86, private reference 26 (new: screens reproduce the baseline), e2e 29 — all pass.
+  Performance measured with 140 synthetic people (report §17). `npm audit`: 0 high, 5 moderate (unchanged).
+- New interpretations P-21…P-30 in `DECISIONS.md`. Local commits only; nothing from Phase 4 pushed.
+
 ### Next
-1. Owner reviews `docs/phase-3/PHASE3_REPORT.md`; approves pushing the Phase 3 commits.
-2. Owner confirms P-11…P-20 (`DECISIONS.md`) and answers the open items in the report §13.
-3. Owner sends GoDaddy hosting specifications and the Google Workspace domains (B-15a).
-4. On approval, Phase 4 (dashboard, bookings grid, load, leave, idle analysis) — proposal in the report §15.
+1. Owner reviews `docs/phase-4/PHASE4_REPORT.md`; approves pushing `4117d2a`, `23a44e4`, `a0d9e96` and the Phase 4
+   commits; then verify CI on MariaDB 10.6 and 10.11.
+2. Owner confirms P-13…P-30 and decides B-11 (half-day leave).
+3. Owner sends GoDaddy hosting specifications, the Google Workspace domains (B-15a) and 2027 holidays (B-14).
+4. On approval, Phase 5 (MIS import, export, reconciliation) — proposal in the report §22.
 
 ### Environment notes for future sessions
 - The handoff is not in Git. A new session needs the ZIP again (owner upload) → unzip to `handoff/`.
@@ -69,3 +82,8 @@ Phases 0–2 approved 2026-12-16. Phase 3 report: `docs/phase-3/PHASE3_REPORT.md
   screenshots: `DATABASE_URL=<test url> npm run db:seed -- --reset`. Screenshots: `SCREENSHOT_DIR=docs/phase-2`
   or `PHASE3_SCREENSHOT_DIR=docs/phase-3/screenshots npx playwright test zz-screenshots` (reseed first so the
   pictures show no test-created records). Synthetic bookings are in March–April 2027.
+- Phase 4 screenshots: seed a separate `*_test` database and run with `E2E_DATABASE_URL=<it>
+  PHASE4_SCREENSHOT_DIR=$PWD/docs/phase-4/screenshots npx playwright test zz-screenshots -g "phase 4"`.
+  Performance: seed with `--people 140`, then `E2E_DATABASE_URL=<it> PHASE4_PERF_OUT=<file.json> npx playwright
+  test zz-perf`.
+- The working date is a saved per-user preference: e2e tests set it explicitly (`Choose date`).

@@ -135,5 +135,20 @@ Recommended at deployment (Phase 8): give the application's database user no UPD
 - No hard deletes of people, clients or projects; no contact details are stored or returned.
 - The web UI hides actions the server would refuse, but never relies on that.
 
+## Phase 4 implemented controls
+- Training, internal work and idle (incl. set day status) need `bookings.edit_any`, or `bookings.edit_team` with the
+  person in one of the user's **explicitly assigned** teams (P-12/P-21); changing someone else's client booking
+  still needs edit rights on that booking, explicit confirmation and an audit row.
+- Leave (`leave.edit` within the resource scope) and national holidays (`holidays.edit`) are server-checked,
+  versioned, audited with before/after values and subject to the historical policy (B-27).
+- `GET /api/state` sends only bookings inside the history window (`stateHistoryDays`, P-26); idle analysis shows no
+  contact or HR data (none is stored).
+- Global search runs in the browser over data the user was already sent. It calls no external service.
+- Preferences (working date, theme, chart style, sound) live on the server. Nothing is kept in browser storage.
+- The studio graph is an SVG string built only from numbers and fixed labels; names are rendered by React
+  (escaped), never as raw HTML.
+- Route-level refusals (`requirePermission`) return 403 without an audit row; refusals inside services are
+  audited with outcome `denied` (known gap, listed in the Phase 4 report).
+
 ## Reporting a vulnerability
 Contact the ZVKY PULSE technical owner (to be named) — do not open a public issue.

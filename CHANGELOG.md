@@ -38,6 +38,17 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
     assign historical client-level bookings to projects; server-side conflict detection with confirmation,
     authorised override with reason, historical-editing policy in the studio time zone, set day status.
   - Teams (every department is a team), employee ID register, forward-only migration.
+- Phase 4 planning screens:
+  - Dashboard: date scrubber, status cards, artist/animator load, capacity in working days, six studio-graph
+    styles, who is idle / on leave, becoming free, upcoming leave, needs attention, joining soon, serving notice,
+    department filter.
+  - Bookings: day, week, month, date range, 6 weeks and timeline views with filters, status chips, legend, sticky
+    names and dates, and a day pop-over (edit, assign to project, set day status, leave, allocate).
+  - Timelines on resource and project pages, six-week table on client pages; leave editing on the profile.
+  - Studio load (producers, leads, artists, animators), idle analysis (all roles, read-only), leave board and
+    list, national holidays with year navigation; global search; Back button; sound toggle.
+  - Server: team-scoped training/internal/idle (`bookings.edit_team`), leave create/edit/cancel, national
+    holidays, per-user working date / chart style / sound, bounded `/api/state` history.
 ### Changed
 - Admin recovery command is compiled into the server build and runs with production dependencies only
   (`npm run admin:recover`).
@@ -45,5 +56,7 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
   - Branded login, access-denied, session-ended and signed-out screens; profile menu; permission-aware
     navigation; theme saved per user.
   - Development/test mock identity provider (refused in production) and Playwright sign-in tests.
+### Fixed
+- Seeding a freshly migrated database (settings upsert).
 ### Security
 - npm overrides pin patched `unzipper`, `uuid` and `effect`.

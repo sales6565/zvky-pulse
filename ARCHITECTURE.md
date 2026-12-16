@@ -82,10 +82,26 @@ features, salary/cost/rate data.
 - Booking writes that need a decision answer `409 NEEDS_CONFIRMATION` with a plan; the web app shows it in a
   confirmation panel and re-sends with the user's choice. Nothing is saved until then.
 - Web screens: Resources (list, profile, add/edit, Skills & levels), Projects (projects, clients, project and
-  client pages, forms), Allocate drawer (create, edit, cancel, move, assign to project). Dashboard, booking grid,
-  load, leave and reports remain placeholders until Phase 4–6.
+  client pages, forms), Allocate drawer (create, edit, cancel, move, assign to project). (Dashboard, booking grid,
+  load, leave and idle analysis arrived in Phase 4; executive report and tutorials remain for Phase 6.)
 - Teams: every department is a team (`teams`, `team_members`); custom cross-department teams are possible
   without a schema change.
+
+## Phase 4 implementation status
+- One calculation module for every planning screen: `apps/web/src/lib/calc.ts` (ported from the prototype's view
+  helpers) works on the single engine matrix built in `data/studio.tsx`. The dashboard, booking grid, studio load,
+  idle analysis, leave board, timelines and search therefore always show the same figures. No screen has its own
+  formula. A private reference test proves the module reproduces the 8 Dec 2026 baseline; a synthetic test runs in CI.
+- The matrix is rebuilt only when the data or the horizon changes (moving the working date normally reuses it);
+  a sequence guard drops stale `/api/state` responses, and the timeline rows are memoised so a date step only moves
+  the selected-day marker.
+- Writes from the grid (cell pop-over: edit, assign to project, set day status, leave, allocate) reuse the
+  Phase 3 drawer and confirmation panel (`components/schedule.tsx` `ConfirmWrite`) and the server's
+  `NEEDS_CONFIRMATION` flow. The browser never decides; it shows the server's plan.
+- New server services: leave (`services/bookings.ts`), national holidays (`services/holidays.ts`) and per-user
+  preferences (`routes/me.ts`). No new tables.
+- No WebSockets or Redis: after each successful write the screen reloads `/api/state` (measured at about 35 ms
+  for 140 synthetic people).
 
 ## Calculation note: status codes vs. ranking weights (X11)
 The engine has two different number sets that the handoff's doc 04 §1 shows side by side:

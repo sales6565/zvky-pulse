@@ -134,6 +134,15 @@ as a data store, any runtime dependency on Claude or another AI API.
   system temporary IDs (B-24). Joining/exit dates bound bookings (X3/X4).
 - No hard deletes: resources → mark as left; projects → close/archive/reopen; clients → archive.
 
+## Planning screens (Phase 4) — do not weaken
+- Every planning figure on every screen comes from `apps/web/src/lib/calc.ts` on the one engine matrix
+  (`data/studio.tsx`). Never add a screen-specific formula; a private reference test pins the module to the baseline.
+- Training/internal/idle and set day status: `bookings.edit_any`, or `bookings.edit_team` with the person in one of
+  the user's explicitly assigned teams (P-12/P-21). Leave sits on top of bookings and never removes them.
+- Holidays: `holidays.edit`; past dates also need `bookings.edit_past` + reason; removed dates go to `removedHolidays`.
+- UI preferences (working date, theme, chart style, sound) are server-side (`/api/me/preferences`), never browser storage.
+- Grid actions reuse the server's `NEEDS_CONFIRMATION` plan (`ConfirmWrite`); the browser never decides a write.
+
 ## Repository layout
 
 ```
@@ -148,7 +157,7 @@ tests/synthetic/   CI-safe pipeline tests on synthetic MIS data
 tests/reference/   PRIVATE real-data tests: baseline + legacy equivalence (skip without handoff/)
 tests/e2e/         Playwright suites against the built app
 scripts/           fixtures, repo hygiene check; later build, backup, restore, deploy helpers
-docs/              phase reports (docs/phase-0, docs/phase-1, docs/phase-2 incl. screenshots)
+docs/              phase reports (docs/phase-0 … docs/phase-4, incl. screenshots)
 .github/workflows/ ci.yml (build + test only); deploy workflows arrive in Phase 8
 handoff/           LOCAL ONLY, git-ignored: unpacked handoff package
 ```

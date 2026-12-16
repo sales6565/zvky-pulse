@@ -41,6 +41,12 @@ project pages and the cell pop-over for "Set day status" move to Phase 4 with th
 rules for X6 are delivered); the header's global search stays disabled until Phase 4; leave entry stays in
 Phase 4 (leave board).
 
-## Phase 4 — proposal (starts only after Phase 3 approval)
+## Phase 4 — delivered (2026-12-16, awaiting approval)
 
-See `docs/phase-3/PHASE3_REPORT.md` §15.
+Report: `docs/phase-4/PHASE4_REPORT.md`. Dashboard, bookings (day, week, month, date range, 6 weeks, timeline),
+profile/project/client timelines, studio load, idle analysis, leave board and list, national holidays, global search,
+working date and preferences. Not in Phase 4: executive report and tutorials (Phase 6), MIS export (Phase 5).
+
+## Phase 5 — proposal (starts only after Phase 4 approval)
+
+See `docs/phase-4/PHASE4_REPORT.md` §22.

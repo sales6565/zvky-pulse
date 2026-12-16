@@ -177,7 +177,7 @@ content under this file's IDs; code comments use this file's IDs.
 |---|---|---|
 | P-12 (changed) | **Training, internal work and idle are not limited to MIS and Super Administrators.** Producers and leads manage them for people in their **explicitly authorised teams**, through a new granular permission `bookings.edit_team` (default for producer and lead roles; can be denied per user). They still cannot remove or shorten another producer's client bookings without permission on those bookings; existing client work is never removed silently; conflict rules, confirmation, the historical policy and the audit all apply. Idle is normally derived from the absence of work; the prototype's explicit idle and "Set day status" stay, with the same safeguards. The engine is unchanged. | Phase 4 server + UI |
 | P-11 (approved) | Final mapping of historical client-only bookings to projects stays restricted to `bookings.edit_any` (MIS, Super Administrators, explicitly authorised users). Producers see unmapped bookings ("Assign to project" pool on project and client pages, "client-level" marks in the grid) but cannot map them. No mapping approval workflow (none in the specification). Mappings are never guessed. | Phase 3 rule kept, Phase 4 visibility |
-| P-13…P-20 | **Not yet approved** — presented again in the Phase 4 report; the implementation stays as built and is easy to change. | — |
+| P-13…P-20 | **Not yet approved** — presented again in the Phase 4 report §19; the implementation stays as built and is easy to change. | — |
 | B-02 | Client relationships stay separate until explicitly confirmed. | — |
 
 ### Phase 4 implementation interpretations (await confirmation; each easy to change)
@@ -190,6 +190,10 @@ content under this file's IDs; code comments use this file's IDs.
 | P-24 | The working date, the dashboard chart style and the sound setting persist per user on the server (`user_preferences`), never in browser storage. | Doc 02 "selected date persists per user"; no localStorage |
 | P-25 | The Reports navigation item opens for every user with `idle.view` (all roles, X5) and lands on Idle analysis; the executive report tab arrives in Phase 6 behind its own access list. The nav stays at 8 items. | X5 + X8 |
 | P-26 | GET /api/state loads bookings that ended at most `stateHistoryDays` ago (setting, default 730 days, minimum 90) so the browser never loads unlimited history. Older bookings stay in the database, the audit log and exports. | Owner: "Avoid loading unlimited historical data" |
+| P-27 | Dashboard "Resources Booked" counts client **and** internal work (rule: booked = client + internal), but its link opens the Day view filtered to "Resources booked" (client work only), exactly as the prototype does (`s=booked` → `work`). Kept as built; adding the Internal chip makes the two numbers match. Alternative: make the link select both chips. | Prototype `VIEWS.dashboard` / `bkFilterBar` |
+| P-28 | Tutorials stays a placeholder page: the prototype's tutorial text names real staff and clients, so it is not copied. A role-based rewrite (no names) is proposed for Phase 6. | Confidentiality rule 3 |
+| P-29 | "Export for MIS" is shown on Bookings (prototype position) but disabled with a "Phase 5" hint until the MIS export is built and its advisories re-checked. | Phase 5 scope |
+| P-30 | The selected working date restores from the user's saved preference (P-24) at sign-in, not "today". The header "Today" button and the `t` key return to today in the studio time zone. | Doc 02 "selected date persists per user" |
 
 ## Open business decisions
 
