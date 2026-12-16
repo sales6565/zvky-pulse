@@ -71,9 +71,14 @@ as a data store, any runtime dependency on Claude or another AI API.
    (105 people, 0 failures — the Phase 0 baseline) and match the original engine on identical
    inputs (legacy-oracle tests). Known spec/engine discrepancies (X1–X12 in `DECISIONS.md`)
    are not "fixed" without an owner decision.
-5a. **Excel.** Read MIS files with SheetJS ≥ 0.20.3 (vendor tarball; npm 0.18.5 is vulnerable)
-   using `cellStyles: true` (red header = holiday). Write MIS files with ExcelJS. Never read the
-   Info sheet's contact columns; never persist raw uploads unless B-09 says otherwise.
+5a. **Excel.** Read MIS files only through `@pulse/xlsx` (ExcelJS 4.4.0 adapter exposing the SheetJS
+   subset the engine uses, incl. header fills: red header = holiday) — DECISIONS T-13. Do not add
+   SheetJS from npm (0.18.5 has unresolved high advisories) and do not bypass network policy to fetch
+   it. Write MIS files with ExcelJS. Never read the Info sheet's contact columns. Never persist raw
+   uploads (B-09): process in memory, delete temp files even on failure, keep metadata only.
+5b. **Dependencies.** Exact versions (`.npmrc save-exact`), lockfile committed, `npm audit
+   --audit-level=high` must pass (CI). Patched transitive versions are pinned in root `overrides`;
+   record each override in DECISIONS.
 6. **Server is the authority.** All permission checks, validation and
    calculations that affect stored data run on the server. The client may
    duplicate them for UX only.
@@ -100,18 +105,22 @@ as a data store, any runtime dependency on Claude or another AI API.
   red/orange. Nav stays at 8 items.
 - No hard deletes of people or projects (deactivate / close).
 
-## Repository layout (target — created in Phase 1)
+## Repository layout
 
 ```
 apps/web/          React + Vite SPA (ports the prototype UI)
 apps/server/       Express API; also serves apps/web/dist in production
-packages/core/     Pure TS business logic: calculations, rules, MIS parsing/mapping
+packages/core/     PulseCore engine: verbatim TS port of app.js 1–747 (no Prettier, relaxed lint)
+packages/xlsx/     ExcelJS-backed reader with the SheetJS API subset the engine uses
 packages/shared/   Shared types and zod schemas (API contracts)
-prisma/            schema.prisma, migrations/, seed/ (synthetic only)
-tests/e2e/         Playwright suites (acceptance tests from the handoff)
-scripts/           build, release, backup, restore, deploy helpers
-docs/              phase reports and long-form docs
-.github/workflows/ ci.yml (every push/PR), deploy-staging.yml, deploy-prod.yml
+prisma/            schema.prisma, migrations/ (forward-only), seed/ (synthetic only, guarded)
+tests/support/     handoff loader (legacy engine), synthetic MIS generator, comparison helpers
+tests/synthetic/   CI-safe pipeline tests on synthetic MIS data
+tests/reference/   PRIVATE real-data tests: baseline + legacy equivalence (skip without handoff/)
+tests/e2e/         Playwright suites against the built app
+scripts/           fixtures, repo hygiene check; later build, backup, restore, deploy helpers
+docs/              phase reports (docs/phase-0, docs/phase-1 incl. screenshots)
+.github/workflows/ ci.yml (build + test only); deploy workflows arrive in Phase 8
 handoff/           LOCAL ONLY, git-ignored: unpacked handoff package
 ```
 
@@ -124,19 +133,27 @@ handoff/           LOCAL ONLY, git-ignored: unpacked handoff package
 - Conventional commits: `feat(scope): ...`, `fix:`, `chore:`, `docs:`, `test:`,
   `refactor:`, `db:` (migrations).
 
-## Commands (available from Phase 1)
+## Commands
 
 ```
 npm ci                      install all workspaces
-npm run dev                 web (Vite) + server (tsx watch) against local MariaDB
-npm run lint && npm run typecheck
-npm test                    Vitest, all workspaces
-npm run test:e2e            Playwright (needs a test DB)
-npm run build               builds core, shared, web, server -> dist/
-npm run db:migrate:dev      local only
-npm run db:migrate:deploy   staging/production
-npm run db:seed             local/test only, synthetic data
+npm run db:generate         generate the Prisma client (also part of build)
+npm run dev                 web (Vite :5173, proxies /api) + server (tsx watch :3000)
+npm run lint && npm run format:check && npm run typecheck
+npm test                    Vitest: unit + synthetic + (private) reference projects
+npm run test:reference      private real-data tests only (needs handoff/)
+npm run test:e2e            Playwright against the built server (run npm run build first)
+npm run build               prisma generate, core/xlsx/shared, web (Vite), server (tsc)
+npm start                   node apps/server/dist/index.js (serves API + SPA)
+npm run db:migrate:dev      local only (needs SHADOW_DATABASE_URL)
+npm run db:migrate:deploy   staging/production (forward-only)
+npm run db:seed [-- --reset] local/test only (DB name must end _dev/_test/_local)
+bash scripts/check-repo-hygiene.sh   confidential-file check (also in CI)
 ```
+
+Server DB integration tests run only when `TEST_DATABASE_URL` is set (a migrated `_test` database).
+Before every commit: grep the staged diff for real names from the handoff (keep a local, git-ignored
+name list outside the repo, e.g. in the session scratchpad).
 
 ## Where things are documented
 

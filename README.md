@@ -3,12 +3,40 @@
 Internal resource planning, allocation, studio capacity, MIS and executive reporting
 for ZVKY Design Studio Private Limited. Private repository — internal use only.
 
-**Status:** Phase 0 complete, awaiting approval. No application code yet.
+**Status:** Phase 1 (foundation) complete, awaiting owner approval. See `PROGRESS.md`.
 
-Stack: React + TypeScript + Vite · Node.js + Express · MariaDB · Prisma ·
-Google Workspace sign-in · Vitest + Playwright · GoDaddy Node.js hosting.
+Stack: React + TypeScript + Vite · Node.js + Express · MariaDB · Prisma 7 ·
+Google Workspace sign-in (Phase 2) · Vitest + Playwright · GoDaddy Node.js hosting.
 
 Start here: `CLAUDE.md` (working rules), `PROGRESS.md` (status),
 `DEVELOPMENT_PLAN.md` (phases), `ARCHITECTURE.md`, `DECISIONS.md`.
 
-Local setup instructions arrive with Phase 1.
+## Local setup
+
+Requirements: Node.js 22 LTS (≥ 22.12) or 24 LTS, a local MariaDB ≥ 10.6.
+
+```bash
+npm ci
+cp .env.example .env        # then edit the database URLs
+```
+
+Create three local databases (`pulse_dev`, `pulse_test`, `pulse_shadow`) and a user with rights on
+them, then:
+
+```bash
+npm run db:migrate:deploy   # apply migrations to DATABASE_URL
+npm run db:seed             # synthetic studio (local/test databases only)
+npm run dev                 # web on http://localhost:5173, API on :3000
+```
+
+Production-style run: `npm run build && npm start` (one Node process serving SPA + API on `PORT`).
+
+## Tests
+
+```bash
+npm test                    # unit + synthetic; server DB tests need TEST_DATABASE_URL
+npm run test:e2e            # Playwright, after npm run build
+npm run test:reference      # private real-data tests; need the handoff package in handoff/
+```
+
+The handoff package and all real MIS data stay outside Git (`handoff/` is ignored).

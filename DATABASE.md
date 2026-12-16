@@ -1,7 +1,8 @@
 # Database
 
-Status: **Design v1 (Phase 0, from the handoff audit).** Implemented as Prisma schema + migrations in
-Phase 1. Derived from handoff `reference/schema.sql` and doc 03; conversion rationale in
+Status: **Implemented in Phase 1** — `prisma/schema.prisma` and migration
+`prisma/migrations/20261216064901_init` (17 tables incl. `_prisma_migrations`, applied to MariaDB 10.11 locally;
+CI also runs it on 10.6). Derived from handoff `reference/schema.sql` and doc 03; conversion rationale in
 `docs/phase-0/PHASE0_REPORT.md` §7.
 
 ## Conventions
@@ -13,7 +14,8 @@ Phase 1. Derived from handoff `reference/schema.sql` and doc 03; conversion rati
   `a-<random>`; generated server-side.
 - Fields keep the prototype names in the API/engine layer; columns are `snake_case`, mapped via Prisma `@map`.
 - JSON columns only for small attribute lists that SQL never filters on.
-- `CHECK` constraints and generated columns are added in hand-written migration SQL.
+- `CHECK` constraints are added in a hand-written section at the end of the migration SQL (Prisma cannot express them).
+- Foreign keys from `allocations` and `projects` are `ON DELETE RESTRICT ON UPDATE RESTRICT`: rows with history can't be hard-deleted (owner principle 1), and MariaDB forbids CHECKs on columns of cascading FKs (T-16).
 - **Never stored:** e-mail/phone/Skype/desk of resources, salaries, rates, cost.
 
 ## Tables
@@ -35,16 +37,17 @@ Phase 1. Derived from handoff `reference/schema.sql` and doc 03; conversion rati
 **rate_limits** — `key VARCHAR(191) PK`, `count INT`, `reset_at DATETIME(3)`.
 
 ### Master data
-**clients** — `id PK`, `name`, `code NULL`, `color CHAR(7)`, `parent_id → clients NULL` (B-02),
-`notes TEXT`, `src ENUM('mis','manual')`, `version`, `created_at/by`, `updated_at/by`.
+**clients** — `id PK`, `name`, `code NULL`, `color CHAR(7)` (CHECK hex), `notes TEXT`,
+`archived_at NULL` (archive instead of delete), `src ENUM('mis','manual')`, `version`, `created_at/by`, `updated_at/by`.
 
 **resources** — `id PK`, `name VARCHAR(191)`, `aliases JSON`, `emp_id NULL`, `dept`, `primary_skill`,
 `secondary JSON`, `software JSON`, `proficiency JSON`, `level`, `source_level`, `designation`,
 `joining DATE NULL`, `exit_date DATE NULL`, `status ENUM('Active','Upcoming','Inactive')`,
 `inactive_by NULL` ('import'), `src`, `edited JSON` (field→true), `version` (row),
-`alloc_version INT` (guards this person's booking list), timestamps/by.
-Generated: `active_name_key VARCHAR(191) AS (IF(status<>'Inactive', LOWER(name), NULL)) PERSISTENT`,
-`UNIQUE(active_name_key)`.
+`alloc_version INT` (guards this person's booking list), timestamps/by. CHECK `exit_date >= joining`.
+(The Phase 0 idea of a generated unique "active name" column was dropped: the engine already resolves
+names and aliases, and a DB-level rule could reject legitimate MIS imports. A `parent_id` for client
+sub-brands waits for B-02.)
 
 **projects** — `id PK`, `match_key VARCHAR(191) UNIQUE NULL` (`compact(client)|compact(project)`), `name`,
 `client_id → clients`, `producer VARCHAR NULL` (name, as MIS writes it), `producer_user_id → users NULL`,
@@ -61,9 +64,12 @@ PK `(project_id, role, name, discipline)`.
 **allocations** — `id PK`, `resource_id → resources`, `s DATE`, `e DATE`,
 `t ENUM('client','internal','training','leave','idle')`, `client_id → clients NULL`,
 `project_id → projects NULL`, `auto_mapped BOOL`, `label NULL`, `leave_type NULL`, `note NULL`,
-`pct TINYINT DEFAULT 100`, `src ENUM('mis','manual')`, timestamps/by.
-Checks: `e >= s`, `pct BETWEEN 1 AND 100`, `t <> 'client' OR client_id IS NOT NULL`.
-Indexes: `(resource_id, s, e)`, `(project_id)`, `(client_id)`.
+`pct TINYINT DEFAULT 100`, `src ENUM('mis','manual')`, `seq INT` (position in the person's list — the
+engine is order-sensitive, T-15), `override_by → users.id NULL`, `override_at NULL`, `override_reason NULL`
+(X7: every authorised conflict override records who, when and why), timestamps/by.
+Checks: `e >= s`, `pct BETWEEN 1 AND 100`, `t <> 'client' OR client_id IS NOT NULL`,
+`override_at IS NULL OR (override_by AND override_reason are set)`.
+Indexes: `(resource_id, seq)`, `(resource_id, s, e)`, `(project_id)`, `(client_id)`.
 Leave is stored here as `t='leave'` (as in the prototype) — no separate leave table.
 
 **holidays** — `d DATE PK`, `label`, `detected BOOL`, `version`, timestamps/by.
@@ -74,16 +80,19 @@ misOrder, removedHolidays. (`managers`, `reportOwner`, `reportAccess` are replac
 `report_access`.)
 
 ### Import, snapshots, audit
-**imports** — `id INT AI PK`, `as_of DATE`, `planner_name`, `planner_sha256`, `planner_bytes`,
-`running_name`, `running_sha256`, `running_bytes`, `status ENUM('previewed','applied','discarded','failed')`,
-`preview JSON`, `decisions JSON`, `created_at/by`, `applied_at/by`. Raw files: **not stored** pending B-09.
+**imports** — metadata only (B-09): `id INT AI PK`, `as_of DATE`, `planner_name`, `planner_bytes`,
+`planner_sha256`, `running_name`, `running_bytes`, `running_sha256`, `status` (ImportStatus enum),
+`counts JSON` (processed record counts), `validation_errors JSON`, `preview JSON` (sanitised),
+`decisions JSON` (conflict-resolution history), `error`, `created_at/by`, `applied_at/by`.
+**Raw workbooks are never stored**; no contact columns are ever read.
 
 **snapshots** — `id DATE PK` (as-of), `import_id → imports`, `data JSON` (start, days, codes, grid,
 lightweight masters; ~30–60 KB), `created_at`.
 
 **activity_log** — `id BIGINT AI PK`, `at DATETIME(3)`, `user_id → users NULL`, `by_name`
 (display name at the time), `action VARCHAR(64)`, `target VARCHAR(255)`, `entity_type`, `entity_id`,
-`old_value TEXT`, `new_value TEXT`, `request_id`. Indexes `(at)`, `(entity_type, entity_id)`.
+`old_value TEXT`, `new_value TEXT`, `reason` (e.g. override reason), `request_id`.
+Indexes `(at)`, `(entity_type, entity_id)`, `(user_id)`.
 Append-only: the app DB user gets no UPDATE/DELETE on this table where hosting allows separate grants.
 
 **meta** — `key PK`, `value` — holds `data_version` (incremented in every write transaction, drives
@@ -93,6 +102,15 @@ live refresh).
 `prototype/src/seed.js` documents map 1:1 (doc 03 → tables above). A one-off script (local only,
 never committed with data) can load it; the handoff recommends instead importing the latest MIS pair
 at go-live (B-16). Either way, verify with the reference figures afterwards.
+
+## Seed (synthetic only)
+`npm run db:seed` builds a fictional studio from the synthetic MIS generator through the real import
+pipeline and stores it. Refuses unless `NODE_ENV` is development/test **and** the database name ends in
+`_dev`, `_test` or `_local`; refuses a non-empty database unless `--reset`.
+
+## Known quirk
+`prisma migrate diff` may report a spurious `MODIFY prefs JSON NULL` on `user_preferences` (MariaDB JSON
+introspection). Harmless; never edit the applied migration to silence it.
 
 ## Workflow
 - Local: `prisma migrate dev` → commit migration + schema.

@@ -1,6 +1,6 @@
 # Deployment
 
-Status: **Requirements only (Phase 0; compatibility requirements updated from the audit).** Nothing here is final until the GoDaddy
+Status: **Requirements only (updated after Phase 1).** Nothing here is final until the GoDaddy
 hosting specifications are confirmed. No root, Docker, PM2, Nginx or unrestricted
 SSH is assumed.
 
@@ -10,11 +10,33 @@ SSH is assumed.
 - One Node.js application serving SPA + API; MariaDB on the same host or GoDaddy-managed.
 
 ## Compatibility requirements (from the audit)
-- Node.js **^20.19, ^22.12 or ≥ 24** (Prisma 7). If only Node 18 is offered, fall back to Prisma 6.
+- Node.js **22 LTS (≥ 22.12) or 24 LTS** preferred (A-20). The code base declares
+  `engines: ^22.12.0 || ^24.0.0`; Prisma 7 and Vite 8 also accept ^20.19, but Node 20 reaches end of life
+  in April 2026 and must not be used for production. Node 18 is end-of-life: not supported.
 - MariaDB **≥ 10.6**, utf8mb4; a DB user able to run DDL for migrations.
 - ~512 MB RAM for the Node process (MIS import parse peaks at ~170 MB in tests).
 - Outbound HTTPS to Google OIDC endpoints.
 - No headless Chromium, Redis or Docker required.
+- Runtime needs **no native binaries**: Prisma 7 uses the pure-JS MariaDB driver adapter and the
+  query compiler. Only the migration CLI (`prisma migrate deploy`) uses a native schema-engine
+  binary for the host platform (linux-x64 glibc/musl, downloaded at install). If it can't run on the
+  host, migrations are applied from GitHub Actions over an SSH tunnel, or the migration SQL files
+  (`prisma/migrations/*/migration.sql`, plain MariaDB DDL) are applied manually via phpMyAdmin/CLI
+  and recorded — decided once hosting is known.
+- Production start: `node apps/server/dist/index.js` (Passenger-compatible: listens on `PORT`,
+  graceful shutdown on SIGTERM/SIGINT). Built artefacts: `apps/server/dist`, `apps/web/dist`,
+  `packages/*/dist`, production `node_modules`, `prisma/`.
+- `TRUST_PROXY` must equal the number of proxies in front of Node (for correct client IPs and
+  secure cookies behind GoDaddy's proxy).
+
+## Phase 1 compatibility status
+| Item | Status |
+|---|---|
+| Node 22.23 (local), engines ^22.12 \|\| ^24 | Verified locally |
+| MariaDB 10.11 (local), 10.6 + 10.11 (CI matrix) | Migration applies on 10.11 locally; CI covers 10.6 |
+| Prisma 7.10.1 runtime with MariaDB adapter | Verified (health/readiness, seed) |
+| Single Node process serving SPA + API | Verified (`npm run build && npm start`) |
+| GoDaddy plan, Node versions, SSH, DB grants, env vars, SSL, cron | **Unknown — waiting for hosting specs** |
 
 ## Hosting questions (please answer before Phase 8)
 
@@ -39,8 +61,9 @@ SSH is assumed.
 
 ## Planned pipeline (to be adapted to answers)
 
-1. **CI (every push/PR):** install → lint → typecheck → Vitest → MariaDB service
-   container → `prisma migrate deploy` → Playwright → build → gitleaks.
+1. **CI (every push/PR) — implemented in Phase 1** (`.github/workflows/ci.yml`): hygiene check →
+   `npm ci` → audit → prisma generate → lint → format → typecheck → MariaDB 10.6/10.11 service →
+   `migrate deploy` → seed → Vitest → build → Playwright. No deploy steps. gitleaks added in Phase 7.
 2. **Release:** tag `vX.Y.Z` on `main` → GitHub Actions builds a release artefact
    (server bundle + `web/dist` + production `node_modules` + `prisma/migrations`).
 3. **Deploy (manual approval gate via GitHub Environments):** SSH → upload to

@@ -19,31 +19,18 @@ Wednesday review from Pulse** (end of Phase 4).
 | 9 | UAT with owner + two producers in parallel with MIS spreadsheet (one week, per handoff) | Sign-off list | — |
 | 10 | Production: go-live data load (B-16), HR holidays/titles loaded, hypercare | Go-live checklist signed | B-14, B-16 |
 
-## Phase 1 detail (starts only after Phase 0 approval)
+## Phase 1 — delivered (2026-12-16, awaiting approval)
 
-1. **Branching:** create `develop` from `main` (push needs approval); feature branch `feature/p1-foundation`
-   (or the session's `claude/…` branch). Recommend owner enables branch protection on `main`.
-2. **Workspace scaffold:** root `package.json` (npm workspaces), TypeScript strict, ESLint, Prettier,
-   Vitest, `.nvmrc` (Node 22), `.editorconfig`.
-3. **`packages/core`:** port PulseCore section by section — dates/strings, classify/parsers, import
-   merge, matrix/metrics/availability, allocation, warnings, snapshots/diffs, colours, leave tracker.
-   Inject `uid()` and clock. No behaviour changes; discrepancies are noted, not fixed.
-   - Tests: (a) unit tests per function on synthetic inputs; (b) **legacy oracle** — load original
-     engine from `handoff/` and compare outputs (skipped when `handoff/` absent); (c) **reference
-     test** reproducing `expected-2026-12-08.json` from the real files (local-only); (d) pseudonymised
-     fixture version for CI if B-12 approved.
-4. **SheetJS:** vendor ≥ 0.20.3 tarball in `vendor/` with SHA-256; confirm reference test still passes.
-5. **`packages/shared`:** zod schemas for Resource, Client, Project, Allocation, Holiday, Settings.
-6. **`prisma/`:** schema per `DATABASE.md`; first migration incl. hand-written CHECKs and the generated
-   `active_name_key`; synthetic seed generator (fake names, ~110 people, ~20 clients) guarded to
-   local/test DBs only.
-7. **`apps/server`:** Express 5, helmet, pino, error handler, config validation (zod on env),
-   `/api/health`, `/api/health/ready`, static serving of `apps/web/dist`, SPA fallback.
-8. **`apps/web`:** Vite + React + TS; import prototype CSS tokens; self-hosted fonts; app shell placeholder.
-9. **Local dev DB:** `docker-compose.dev.yml` with MariaDB 10.6 for developers who have Docker
-   (optional; never used in hosting), plus instructions for a native MariaDB.
-10. **CI (`.github/workflows/ci.yml`):** install → lint → typecheck → unit tests → MariaDB 10.6 service
-    → migrate deploy → server integration smoke → build → gitleaks.
-11. Docs updated; Phase 1 report; local commits; push only with approval.
+Report: `docs/phase-1/PHASE1_REPORT.md`. Differences from the plan above, each recorded in `DECISIONS.md`:
+- SheetJS tarball not used (vendor CDN blocked, not bypassed) → ExcelJS adapter `@pulse/xlsx` (T-13).
+- No generated `active_name_key` column (see DATABASE.md); `allocations.seq` and override columns added (T-15, X7).
+- No `docker-compose.dev.yml` (Docker is not required anywhere); README documents native MariaDB.
+- gitleaks deferred to Phase 7; CI runs a repository hygiene check meanwhile.
+- `develop` branch not created yet (needs push approval); work is on the session branch.
 
-Estimated Phase 1 effort: 2–3 working sessions.
+## Phase 2 — proposal (starts only after Phase 1 approval)
+
+See `docs/phase-1/PHASE1_REPORT.md` §13: Google OIDC (`openid-client`, PKCE/state/nonce), allowed
+domains from `GOOGLE_ALLOWED_DOMAINS`, admin-approved accounts, first-admin bootstrap (B-22), MariaDB
+sessions, CSRF, rate limits, permission map implementing B-03/B-04/B-05/B-06/X5/X7 (+ B-21), user
+admin API and screens, activity-log service, `GET /api/me`, preferences (theme, working date).

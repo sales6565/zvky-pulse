@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **Final proposal (Phase 0)** — provisionally approved by the owner (see `DECISIONS.md` A-01…A-10).
+Status: **Approved baseline; Phase 1 foundation implemented** (see `DECISIONS.md` A-01…A-22, T-01…T-20).
 
 ## Context
 ~110 resources (artists/animators, who do not log in), 30–60 open projects, ~20 clients, a few
@@ -19,7 +19,7 @@ Node.js process: Express (TS)  — serves apps/web/dist and /api
                → authenticate → authorise(role) → zod validate
    routes → services → repositories (Prisma) ; services call @pulse/core
    services: one DB transaction per write; version check; activity_log row; bump data_version
-   imports:  SheetJS ≥0.20.3 (cellStyles) → core.parsePlanner/parseRunning/incomingFrom/mergeImport
+   imports:  @pulse/xlsx (ExcelJS, in memory) → core.parsePlanner/parseRunning/incomingFrom/mergeImport
    exports:  ExcelJS (MIS planner + running list, executive Excel), jsPDF + Unicode font (executive PDF)
    ▼
 Prisma 7 Client + @prisma/adapter-mariadb (pure JS driver)  ──►  MariaDB ≥10.6
@@ -29,7 +29,8 @@ Google Workspace OIDC (openid-client) ◄── /api/auth/login, /api/auth/callb
 ## Packages
 | Package | Contents | Depends on |
 |---|---|---|
-| `packages/core` | Ported PulseCore: dates, parsing, merge, matrix, metrics, availability, allocation, warnings, snapshots/diffs, colours, report aggregations. Pure, no I/O; SheetJS passed in | — |
+| `packages/core` | Ported PulseCore: dates, parsing, merge, matrix, metrics, availability, allocation, warnings, snapshots/diffs, colours. Pure, no I/O; the workbook API object is passed in | — |
+| `packages/xlsx` | ExcelJS-backed reader exposing the SheetJS subset the engine uses (T-13); size limit, zip check, no disk writes | exceljs, core types |
 | `packages/shared` | zod schemas, API types, permission map (role → capabilities) | core types |
 | `apps/server` | Express app, auth, RBAC, services, repositories, import/export, PDF | core, shared, Prisma |
 | `apps/web` | React UI ported from the prototype (same CSS tokens/classes) | core, shared |
@@ -56,3 +57,16 @@ compatible), self-hosted assets only.
 ## Not included (unless approved)
 Redis, Docker in production, microservices, WebSockets (polling suffices), headless Chromium, any AI
 features, salary/cost/rate data.
+
+## Phase 1 implementation status
+| Area | State |
+|---|---|
+| Monorepo, TypeScript project references, ESLint/Prettier, Vitest projects (unit / reference), Playwright | Done |
+| `packages/core` engine port (50 exports) + legacy-equivalence and reference tests | Done |
+| `packages/xlsx` reader | Done (writer arrives with MIS export, Phase 5) |
+| `packages/shared` API types, roles, zod input schemas | Started |
+| `apps/server`: config (zod), pino logging with redaction, helmet CSP, request ids, error envelope, `/api/health`, `/api/health/ready`, SPA serving, graceful shutdown | Done |
+| Sessions, CSRF, rate limiting, auth, RBAC, services/repositories | Phase 2–3 |
+| `apps/web`: prototype stylesheet and branding, fonts, 8-item nav, date bar, legend, theme toggle, placeholder pages | Done (shell) |
+| Prisma schema + initial migration (16 tables) + synthetic seed | Done |
+| CI (build + test only) | Done |

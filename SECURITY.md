@@ -1,6 +1,6 @@
 # Security
 
-Status: **Design (Phase 0).** Controls are implemented from Phase 1–2 and reviewed in
+Status: **Design; Phase 1 controls implemented** (see the table at the end). Remaining controls are implemented in Phase 2–3 and reviewed in
 Phase 7. Risk assessment: `docs/phase-0/PHASE0_REPORT.md` §5.
 
 ## Authentication
@@ -28,8 +28,19 @@ Phase 7. Risk assessment: `docs/phase-0/PHASE0_REPORT.md` §5.
 - Real staff data never enters Git, CI logs, or development databases.
 
 ## Dependencies
-- SheetJS from npm (0.18.5) has two high-severity advisories (prototype pollution, ReDoS);
-  use the vendor's fixed release (≥ 0.20.3) pinned by checksum. Upload size limited before parsing.
+- SheetJS from npm (0.18.5) has two unresolved high advisories (GHSA-4r6h-8v6p-xvw6 prototype
+  pollution, GHSA-5pgg-2g8v-p4x9 ReDoS). The fixed releases are only on the vendor CDN, which this
+  environment's network blocks (not bypassed). **Decision T-13: ExcelJS 4.4.0** via `@pulse/xlsx`,
+  in memory, size-limited, zip-signature checked.
+- Overrides pinning patched transitive versions: `unzipper` 0.12.5 (GHSA-2756-j7rr-9464, high, via
+  ExcelJS), `uuid` 11.1.1 (moderate, via ExcelJS), `effect` 3.22.6 (GHSA-7589-6fvf-x4pw, high, via the
+  Prisma CLI — tooling only).
+- Remaining: 5 **moderate** advisories, one root cause — `glob` ≤ 14.0.5 (GHSA-c6wh-w8c3-cv3g) through
+  ExcelJS → archiver/zip-stream/archiver-utils. That path is used only when *writing* zip files and the
+  advisory concerns glob's CLI/pattern handling with untrusted patterns; Pulse never passes user input to
+  glob. Re-evaluate in Phase 5 (MIS export) — options: override `glob`, or a newer ExcelJS when released.
+- Exact versions everywhere (`save-exact`), committed lockfile with integrity hashes, `npm ci` in CI,
+  `npm audit --audit-level=high` gates CI.
 - All front-end libraries and fonts self-hosted (the prototype loaded them from CDNs).
 
 ## Input and output
@@ -46,12 +57,29 @@ Phase 7. Risk assessment: `docs/phase-0/PHASE0_REPORT.md` §5.
 
 ## Secrets
 - Only in host environment variables and GitHub encrypted secrets.
-- `.env.example` documents names only. gitleaks runs in CI.
+- `.env.example` documents names only. CI runs `scripts/check-repo-hygiene.sh` (fails if `.env`,
+  spreadsheets outside synthetic fixtures, dumps, keys, archives, backups or handoff files are tracked);
+  a gitleaks secret scan is added in Phase 7. Staged diffs are grepped for real names before every commit.
 
 ## Data protection
-- Synthetic data in development and CI; pseudonymised fixture only if B-12 approved.
+- Synthetic data in development and CI (B-12). Real-data tests run only locally from the git-ignored handoff.
 - Backups encrypted at rest when stored off-server; access limited to named admins.
 - Retention per B-19.
+
+## Phase 1 implemented controls
+| Control | Where |
+|---|---|
+| Config validated at boot; production requires https `APP_BASE_URL`, `SESSION_SECRET` ≥ 32 chars, MySQL/MariaDB URL; errors name fields, never values | `apps/server/src/config.ts` |
+| helmet: CSP `default-src 'self'`, no inline scripts, `frame-ancestors 'none'`, `object-src 'none'`, form-action self + Google; HSTS in production; nosniff, referrer policy, COOP/CORP | `apps/server/src/app.ts` |
+| JSON body limit 1 MB; malformed JSON → 400; oversize → 413 | app + error handler |
+| Error envelope without stack traces or internals; request id returned for support | `middleware/error-handler.ts` |
+| pino structured logs with redaction (cookies, authorization, passwords, secrets, tokens, emails); sanitised request ids | `logger.ts` |
+| Readiness never reveals connection details; DB timeouts bounded | `db.ts`, `routes/health.ts` |
+| Fonts, icons and libraries self-hosted; no CDN at runtime; no browser storage used | `apps/web` |
+| Branding PNGs stripped of embedded metadata before commit | `apps/web/src/assets` |
+| DB: CHECK constraints, FK RESTRICT (no hard deletes of referenced rows), override audit columns | migration |
+| Seed refuses production `NODE_ENV` and non-`_dev/_test/_local` databases | `prisma/seed/guard.ts` |
+| CI: least-privilege token (`contents: read`), hygiene check, high-severity audit gate, no deploy | `.github/workflows/ci.yml` |
 
 ## Reporting a vulnerability
 Contact the ZVKY PULSE technical owner (to be named) — do not open a public issue.

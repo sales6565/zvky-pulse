@@ -1,6 +1,6 @@
 # API
 
-Status: **Inventory v1 (Phase 0).** Implemented progressively from Phase 1. Based on handoff doc 09
+Status: **Inventory v1.** Implemented so far (Phase 1): `GET /api/health`, `GET /api/health/ready`, the JSON 404 for unknown `/api` paths and the error envelope. Everything else arrives in later phases. Based on handoff doc 09
 and the prototype's actions.
 
 ## Conventions
@@ -18,8 +18,8 @@ Roles: A=admin, M=manager, P=producer, L=lead, S=MIS, V=viewer, *=any signed-in 
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| GET | /api/health | public | Liveness |
-| GET | /api/health/ready | public | DB reachable + migrations applied |
+| GET | /api/health | public | Liveness — **implemented**: `{status:'ok', version, uptimeSeconds}`, `Cache-Control: no-store` |
+| GET | /api/health/ready | public | **Implemented**: 200 `{status:'ready', database:'ok', migrationsApplied}`; 503 `{status:'not_ready', database:'not_configured'\|'unreachable'\|'migrations_incomplete'}` (4 s timeout; never exposes connection details) |
 | GET | /api/auth/login | public | Start Google OIDC (PKCE, state, nonce) |
 | GET | /api/auth/callback | public | Finish OIDC, create session |
 | POST | /api/auth/logout | * | Destroy session |
