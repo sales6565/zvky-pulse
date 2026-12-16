@@ -207,9 +207,13 @@ async function main() {
           bookingHistoryPolicy: { lockPast: true },
           proficiencyLevels: ['Beginner', 'Intermediate', 'Advanced', 'Expert'],
         };
-        await tx.setting.createMany({
-          data: Object.entries(rest).map(([key, value]) => ({ key, value: value as object, updatedBy: BY })),
-        });
+        // Upsert: a freshly migrated database already holds the defaults the migration inserts.
+        for (const [key, value] of Object.entries(rest))
+          await tx.setting.upsert({
+            where: { key },
+            update: { value: value as object, updatedBy: BY },
+            create: { key, value: value as object, updatedBy: BY },
+          });
         await tx.meta.upsert({
           where: { key: 'data_version' },
           update: { value: String(Date.now()) },
