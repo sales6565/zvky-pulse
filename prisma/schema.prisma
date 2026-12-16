@@ -197,6 +197,7 @@ model Client {
   notes      String?   @db.Text
   src        Source    @default(manual)
   archivedAt DateTime? @map("archived_at") @db.DateTime(3)
+  archivedBy String?   @map("archived_by") @db.VarChar(191)
   version    Int       @default(0)
   createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
   createdBy  String?   @map("created_by") @db.VarChar(191)
@@ -221,7 +222,9 @@ model Resource {
   id           String         @id @db.VarChar(96)
   name         String         @db.VarChar(191)
   aliases      Json
+  /// Employee ID: unique when assigned (B-24). Temporary IDs (TMP-…) are system generated for upcoming staff.
   empId        String?        @map("emp_id") @db.VarChar(32)
+  empIdTemp    Boolean        @default(false) @map("emp_id_temp")
   dept         String?        @db.VarChar(64)
   primarySkill String?        @map("primary_skill") @db.VarChar(128)
   secondary    Json
@@ -247,7 +250,10 @@ model Resource {
 
   allocations Allocation[]
   users       User[]
+  teams       TeamMember[]
+  empIds      ResourceEmpId[]
 
+  @@unique([empId])
   @@index([status])
   @@map("resources")
 }
@@ -286,6 +292,9 @@ model Project {
   producerBlock  Int?          @map("producer_block")
   closedBy       String?       @map("closed_by") @db.VarChar(16)
   closedAt       DateTime?     @map("closed_at") @db.DateTime(3)
+  /// Archived projects are hidden from planning; only Closed/Completed projects can be archived (P-14).
+  archivedAt     DateTime?     @map("archived_at") @db.DateTime(3)
+  archivedBy     String?       @map("archived_by") @db.VarChar(191)
   edited         Json
   version        Int           @default(0)
   createdAt      DateTime      @default(now()) @map("created_at") @db.DateTime(3)
@@ -329,6 +338,61 @@ model ProjectOwner {
   @@id([projectId, role, name, discipline])
   @@index([name])
   @@map("project_owners")
+}
+
+enum EmpIdKind {
+  official
+  temporary
+}
+
+/// Register of every employee ID ever assigned (B-24). The primary key makes an ID unusable for anyone else once
+/// assigned, so unrelated employee histories can never be merged by re-using an ID.
+model ResourceEmpId {
+  empId      String    @id @map("emp_id") @db.VarChar(32)
+  resourceId String    @map("resource_id") @db.VarChar(96)
+  kind       EmpIdKind
+  assignedAt DateTime  @default(now()) @map("assigned_at") @db.DateTime(3)
+  assignedBy String?   @map("assigned_by") @db.VarChar(191)
+  retiredAt  DateTime? @map("retired_at") @db.DateTime(3)
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([resourceId])
+  @@map("resource_emp_ids")
+}
+
+enum TeamKind {
+  department
+  custom
+}
+
+/// Resource teams (P-04/P-17). Every department is a team (kind = department, kept in step with resources.dept);
+/// cross-department teams (kind = custom) can be added later without a schema change. User team scopes refer to
+/// teams by name.
+model Team {
+  id         Int       @id @default(autoincrement())
+  name       String    @unique @db.VarChar(64)
+  kind       TeamKind  @default(department)
+  archivedAt DateTime? @map("archived_at") @db.DateTime(3)
+  version    Int       @default(0)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  members TeamMember[]
+
+  @@map("teams")
+}
+
+model TeamMember {
+  teamId     Int      @map("team_id")
+  resourceId String   @map("resource_id") @db.VarChar(96)
+  addedAt    DateTime @default(now()) @map("added_at") @db.DateTime(3)
+
+  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([teamId, resourceId])
+  @@index([resourceId])
+  @@map("team_members")
 }
 
 // ---------------------------------------------------------------- planning

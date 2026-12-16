@@ -63,6 +63,9 @@ async function main() {
       async (tx) => {
         if (reset) {
           await tx.allocation.deleteMany();
+          await tx.teamMember.deleteMany();
+          await tx.team.deleteMany();
+          await tx.resourceEmpId.deleteMany();
           await tx.projectOwner.deleteMany();
           await tx.project.deleteMany();
           await tx.client.deleteMany();
@@ -146,6 +149,28 @@ async function main() {
             },
           });
         }
+        // Employee ID register (B-24) and department teams (P-17).
+        await tx.resourceEmpId.createMany({
+          data: state.resources
+            .filter((r) => r.empId)
+            .map((r) => ({ empId: r.empId!, resourceId: r.id, kind: 'official' as const, assignedBy: BY })),
+          skipDuplicates: true,
+        });
+        const depts = [
+          ...new Set([...state.settings.departments, ...state.resources.map((r) => r.dept ?? '')]),
+        ]
+          .map((x) => x.trim())
+          .filter(Boolean);
+        await tx.team.createMany({
+          data: depts.map((name) => ({ name, kind: 'department' as const })),
+          skipDuplicates: true,
+        });
+        const teams = new Map((await tx.team.findMany()).map((t) => [t.name, t.id]));
+        await tx.teamMember.createMany({
+          data: state.resources
+            .filter((r) => r.dept && teams.has(r.dept.trim()))
+            .map((r) => ({ teamId: teams.get(r.dept!.trim())!, resourceId: r.id })),
+        });
         const ranges = Object.entries(state.alloc).flatMap(([resourceId, list]) =>
           list.map((r, seq) => ({
             id: r.id ?? C.uid('a'),
@@ -176,7 +201,12 @@ async function main() {
           })),
           skipDuplicates: true,
         });
-        const { holidays: _h, ...rest } = state.settings;
+        const { holidays: _h, ...rest } = {
+          ...state.settings,
+          studioTimeZone: 'Asia/Kolkata',
+          bookingHistoryPolicy: { lockPast: true },
+          proficiencyLevels: ['Beginner', 'Intermediate', 'Advanced', 'Expert'],
+        };
         await tx.setting.createMany({
           data: Object.entries(rest).map(([key, value]) => ({ key, value: value as object, updatedBy: BY })),
         });
