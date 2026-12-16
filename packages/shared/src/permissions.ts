@@ -20,8 +20,10 @@ export const PERMISSIONS = [
   'bookings.edit',
   'bookings.edit_any',
   'bookings.override',
+  'bookings.edit_past',
   'leave.edit',
   'clients_projects.edit',
+  'projects.edit_any',
   'resources.edit',
   'holidays.edit',
   'lists.edit',
@@ -40,7 +42,11 @@ export const PERMISSION_INFO: Record<Permission, { label: string; group: string;
     group: 'Viewing',
     description: 'Dashboard, bookings, resources, load, projects and leave (read-only).',
   },
-  'idle.view': { label: 'Idle analysis', group: 'Viewing', description: 'See the idle analysis.' },
+  'idle.view': {
+    label: 'Idle analysis',
+    group: 'Viewing',
+    description: 'See the idle analysis (read-only). Every role has it by default (X5).',
+  },
   'reports.view': {
     label: 'Management reports',
     group: 'Viewing',
@@ -61,6 +67,12 @@ export const PERMISSION_INFO: Record<Permission, { label: string; group: string;
     group: 'Planning',
     description: 'Keep a double booking after explicit confirmation and a mandatory reason (B-21).',
   },
+  'bookings.edit_past': {
+    label: 'Edit past bookings',
+    group: 'Planning',
+    description:
+      'Change bookings on dates before today (studio time zone). Always needs a reason; every change is audited (B-27).',
+  },
   'leave.edit': {
     label: 'Edit leave',
     group: 'Planning',
@@ -69,7 +81,13 @@ export const PERMISSION_INFO: Record<Permission, { label: string; group: string;
   'clients_projects.edit': {
     label: 'Edit clients and projects',
     group: 'Master data',
-    description: 'Create and edit clients and projects; close projects (never delete).',
+    description:
+      'Create and edit clients; create projects and edit, close or archive the projects assigned to you (never delete).',
+  },
+  'projects.edit_any': {
+    label: 'Edit any project',
+    group: 'Master data',
+    description: 'Edit, close, archive and reopen projects that are not assigned to you (P-13).',
   },
   'resources.edit': {
     label: 'Edit resource master',
@@ -110,24 +128,34 @@ export const ROLE_DEFAULTS: Record<Role, readonly Permission[]> = {
   admin: PERMISSIONS,
   // Owner: studio-wide dashboards and reports; no editing by default (grant individually if needed).
   manager: ['studio.view', 'idle.view', 'reports.view'],
-  // B-04 / doc 07: studio-wide view; book on assigned projects; edit clients/projects and leave.
-  producer: ['studio.view', 'reports.view', 'bookings.edit', 'leave.edit', 'clients_projects.edit'],
-  // B-03 / doc 07: book on assigned projects within authorised teams; edit leave within teams.
-  lead: ['studio.view', 'reports.view', 'bookings.edit', 'leave.edit'],
-  // Doc 07 + owner: import, export, reconciliation; edit bookings for anyone; resource master.
+  // B-04 / B-25 / doc 07: studio-wide view; book on assigned projects; edit clients/projects and leave.
+  producer: [
+    'studio.view',
+    'idle.view',
+    'reports.view',
+    'bookings.edit',
+    'leave.edit',
+    'clients_projects.edit',
+  ],
+  // B-03 / B-26 / doc 07: book on assigned projects within authorised teams; edit leave within teams.
+  lead: ['studio.view', 'idle.view', 'reports.view', 'bookings.edit', 'leave.edit'],
+  // Doc 07 + owner: import, export, reconciliation; edit bookings for anyone, incl. past dates (B-27);
+  // resource master. No conflict override by default (X7).
   mis: [
     'studio.view',
+    'idle.view',
     'reports.view',
     'bookings.edit',
     'bookings.edit_any',
+    'bookings.edit_past',
     'leave.edit',
     'resources.edit',
     'mis.import',
     'mis.export',
     'mis.reconcile',
   ],
-  // Owner: read-only, explicitly permitted screens only.
-  viewer: ['studio.view'],
+  // Owner: read-only, explicitly permitted screens only. Idle analysis is open to every signed-in user (X5).
+  viewer: ['studio.view', 'idle.view'],
 };
 
 export type ResourceScope = 'all' | 'teams';
@@ -151,7 +179,7 @@ export interface Subject {
   resourceScope?: ResourceScope | null;
   /** Assigned project ids (explicit grants ∪ linked as producer/co-producer/lead). */
   projectIds?: readonly string[];
-  /** Authorised resource teams (resource department values). */
+  /** Authorised resource teams (team names; every department is a team — P-04/P-17). */
   teams?: readonly string[];
 }
 
@@ -170,18 +198,22 @@ export const effectiveResourceScope = (s: Subject): ResourceScope =>
 
 const norm = (t: string | null | undefined) => (t ?? '').trim().toLowerCase();
 
-/** Is the resource (by team / department) inside the subject's resource scope? */
-export function inResourceScope(s: Subject, resourceTeam: string | null | undefined): boolean {
+export type Teams = string | readonly string[] | null | undefined;
+const teamList = (t: Teams): string[] =>
+  (Array.isArray(t) ? (t as readonly string[]) : t == null ? [] : [t as string]).map(norm).filter(Boolean);
+
+/** Is the resource (by its teams; every department is a team) inside the subject's resource scope? */
+export function inResourceScope(s: Subject, resourceTeams: Teams): boolean {
   if (effectiveResourceScope(s) === 'all') return true;
-  const t = norm(resourceTeam);
-  return t !== '' && (s.teams ?? []).some((x) => norm(x) === t);
+  const mine = new Set((s.teams ?? []).map(norm));
+  return teamList(resourceTeams).some((t) => mine.has(t));
 }
 
 export interface BookingTarget {
   /** Project of the booking; null for client-level, internal, training and idle ranges. */
   projectId: string | null;
-  /** Team (department) of the booked resource. */
-  resourceTeam: string | null;
+  /** Teams of the booked resource (its department team, plus any cross-department teams). */
+  resourceTeams: Teams;
 }
 
 export type Decision = { allowed: true } | { allowed: false; reason: string };
@@ -198,7 +230,7 @@ export function canEditBooking(s: Subject, t: BookingTarget): Decision {
   if (!perms.has('bookings.edit')) return deny('You don’t have permission to edit bookings.');
   if (!t.projectId) return deny('Bookings without a project need the “Edit any booking” permission.');
   if (!(s.projectIds ?? []).includes(t.projectId)) return deny('This project is not assigned to you.');
-  if (!inResourceScope(s, t.resourceTeam)) return deny('This resource is outside your authorised teams.');
+  if (!inResourceScope(s, t.resourceTeams)) return deny('This resource is outside your authorised teams.');
   return allow;
 }
 
@@ -211,11 +243,39 @@ export function canOverrideConflict(s: Subject, t: BookingTarget): Decision {
     : deny('You don’t have permission to override booking conflicts.');
 }
 
-export function canEditLeave(s: Subject, resourceTeam: string | null): Decision {
+export function canEditLeave(s: Subject, resourceTeams: Teams): Decision {
   if (!can(s, 'leave.edit')) return deny('You don’t have permission to edit leave.');
   if (can(s, 'bookings.edit_any')) return allow;
-  return inResourceScope(s, resourceTeam) ? allow : deny('This resource is outside your authorised teams.');
+  return inResourceScope(s, resourceTeams) ? allow : deny('This resource is outside your authorised teams.');
 }
+
+/**
+ * Historical booking protection (B-27): changing any date before "today" in the studio time zone needs
+ * `bookings.edit_past` (MIS and Super Administrators by default) in addition to the normal edit rights.
+ * The reason requirement is checked by the service.
+ */
+export function canEditPast(s: Subject): Decision {
+  return can(s, 'bookings.edit_past')
+    ? allow
+    : deny(
+        'Past bookings can only be changed by MIS, a Super Administrator or someone allowed to edit past bookings.',
+      );
+}
+
+/**
+ * Project master edits (B-25 / P-13): `clients_projects.edit` plus either the project being assigned to the
+ * subject (producer / co-producer / lead link or explicit grant) or `projects.edit_any`.
+ */
+export function canEditProject(s: Subject, projectId: string): Decision {
+  if (!can(s, 'clients_projects.edit')) return deny('You don’t have permission to edit projects.');
+  if (can(s, 'projects.edit_any')) return allow;
+  return (s.projectIds ?? []).includes(projectId)
+    ? allow
+    : deny('This project is assigned to another producer.');
+}
+
+/** Minimum length of a reason for overrides and past-date changes (X7, B-27). */
+export const MIN_REASON_LENGTH = 10;
 
 /**
  * Guard for user administration. Super Administrators may do anything (subject to the last-administrator rule,

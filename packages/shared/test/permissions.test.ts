@@ -3,6 +3,8 @@ import {
   can,
   canEditBooking,
   canEditLeave,
+  canEditPast,
+  canEditProject,
   canManageUser,
   canOverrideConflict,
   effectivePermissions,
@@ -37,12 +39,25 @@ describe('role defaults', () => {
     expect(can(m, 'mis.import') && can(m, 'mis.export') && can(m, 'mis.reconcile')).toBe(true);
     expect(can(m, 'users.manage')).toBe(false);
   });
-  it('viewers are read-only', () => {
-    expect([...effectivePermissions({ role: 'viewer' })]).toEqual(['studio.view']);
+  it('viewers are read-only (studio view and idle analysis — X5)', () => {
+    expect([...effectivePermissions({ role: 'viewer' })]).toEqual(['studio.view', 'idle.view']);
+  });
+  it('every role can see the idle analysis by default (X5)', () => {
+    for (const role of ['admin', 'manager', 'producer', 'lead', 'mis', 'viewer'] as const)
+      expect(can({ role }, 'idle.view')).toBe(true);
+  });
+  it('MIS cannot override conflicts by default (X7) but may edit past bookings (B-27)', () => {
+    expect(can({ role: 'mis' }, 'bookings.override')).toBe(false);
+    expect(canEditPast({ role: 'mis' }).allowed).toBe(true);
+    expect(canEditPast({ role: 'admin' }).allowed).toBe(true);
+    expect(canEditPast(producer).allowed).toBe(false);
+    expect(canEditPast(lead).allowed).toBe(false);
+    expect(canEditPast({ ...producer, grants: ['bookings.edit_past'] }).allowed).toBe(true);
+    expect(canEditPast({ role: 'mis', denies: ['bookings.edit_past'] }).allowed).toBe(false);
   });
   it('grants and denies adjust the defaults; admin-only permissions cannot be granted', () => {
     const s: Subject = { role: 'viewer', grants: ['audit.view', 'settings.manage'], denies: ['studio.view'] };
-    expect([...effectivePermissions(s)]).toEqual(['audit.view']);
+    expect([...effectivePermissions(s)]).toEqual(['idle.view', 'audit.view']);
   });
   it('leads default to team scope, others to all resources; an explicit scope wins', () => {
     expect(effectiveResourceScope(lead)).toBe('teams');
@@ -57,44 +72,44 @@ describe('role defaults', () => {
 
 describe('cross-project and cross-team restrictions', () => {
   it('a producer may book any resource on an assigned project, but not on another producer’s project', () => {
-    expect(canEditBooking(producer, { projectId: 'p-own', resourceTeam: 'Static Art' }).allowed).toBe(true);
-    const other = canEditBooking(producer, { projectId: 'p-other', resourceTeam: 'Static Art' });
+    expect(canEditBooking(producer, { projectId: 'p-own', resourceTeams: 'Static Art' }).allowed).toBe(true);
+    const other = canEditBooking(producer, { projectId: 'p-other', resourceTeams: 'Static Art' });
     expect(other).toEqual({ allowed: false, reason: 'This project is not assigned to you.' });
   });
   it('a lead needs both an assigned project and a resource in an authorised team', () => {
-    expect(canEditBooking(lead, { projectId: 'p-own', resourceTeam: 'animation' }).allowed).toBe(true);
-    expect(canEditBooking(lead, { projectId: 'p-own', resourceTeam: 'Static Art' }).allowed).toBe(false);
-    expect(canEditBooking(lead, { projectId: 'p-other', resourceTeam: 'Animation' }).allowed).toBe(false);
+    expect(canEditBooking(lead, { projectId: 'p-own', resourceTeams: 'animation' }).allowed).toBe(true);
+    expect(canEditBooking(lead, { projectId: 'p-own', resourceTeams: 'Static Art' }).allowed).toBe(false);
+    expect(canEditBooking(lead, { projectId: 'p-other', resourceTeams: 'Animation' }).allowed).toBe(false);
     expect(
-      canEditBooking({ ...lead, teams: [] }, { projectId: 'p-own', resourceTeam: 'Animation' }).allowed,
+      canEditBooking({ ...lead, teams: [] }, { projectId: 'p-own', resourceTeams: 'Animation' }).allowed,
     ).toBe(false);
-    expect(canEditBooking(lead, { projectId: 'p-own', resourceTeam: null }).allowed).toBe(false);
+    expect(canEditBooking(lead, { projectId: 'p-own', resourceTeams: null }).allowed).toBe(false);
   });
   it('bookings without a project need “edit any booking”', () => {
-    expect(canEditBooking(producer, { projectId: null, resourceTeam: 'Animation' }).allowed).toBe(false);
-    expect(canEditBooking({ role: 'mis' }, { projectId: null, resourceTeam: null }).allowed).toBe(true);
+    expect(canEditBooking(producer, { projectId: null, resourceTeams: 'Animation' }).allowed).toBe(false);
+    expect(canEditBooking({ role: 'mis' }, { projectId: null, resourceTeams: null }).allowed).toBe(true);
   });
   it('“edit any booking” lifts both scopes; viewers and management cannot edit at all', () => {
     const p2: Subject = { ...producer, grants: ['bookings.edit_any'] };
-    expect(canEditBooking(p2, { projectId: 'p-other', resourceTeam: 'X' }).allowed).toBe(true);
+    expect(canEditBooking(p2, { projectId: 'p-other', resourceTeams: 'X' }).allowed).toBe(true);
     expect(
-      canEditBooking({ role: 'viewer', projectIds: ['p-own'] }, { projectId: 'p-own', resourceTeam: null })
+      canEditBooking({ role: 'viewer', projectIds: ['p-own'] }, { projectId: 'p-own', resourceTeams: null })
         .allowed,
     ).toBe(false);
     expect(
-      canEditBooking({ role: 'manager', projectIds: ['p-own'] }, { projectId: 'p-own', resourceTeam: null })
+      canEditBooking({ role: 'manager', projectIds: ['p-own'] }, { projectId: 'p-own', resourceTeams: null })
         .allowed,
     ).toBe(false);
   });
   it('conflict override needs the explicit permission on top of edit rights', () => {
-    const t = { projectId: 'p-own', resourceTeam: 'Animation' };
+    const t = { projectId: 'p-own', resourceTeams: 'Animation' };
     expect(canOverrideConflict(producer, t).allowed).toBe(false);
     expect(canOverrideConflict({ ...producer, grants: ['bookings.override'] }, t).allowed).toBe(true);
     // The grant does not widen project scope.
     expect(
       canOverrideConflict({ ...producer, grants: ['bookings.override'] }, { ...t, projectId: 'p-x' }).allowed,
     ).toBe(false);
-    expect(canOverrideConflict({ role: 'admin' }, { projectId: null, resourceTeam: null }).allowed).toBe(
+    expect(canOverrideConflict({ role: 'admin' }, { projectId: null, resourceTeams: null }).allowed).toBe(
       true,
     );
   });
@@ -148,5 +163,27 @@ describe('user-management guard', () => {
     expect(
       canManageUser(delegate, { targetRole: 'viewer', targetIsSelf: false, newRole: 'viewer' }).allowed,
     ).toBe(true);
+  });
+});
+
+describe('project master edits (B-25, P-13)', () => {
+  it('producers edit only projects assigned to them', () => {
+    expect(canEditProject(producer, 'p-own').allowed).toBe(true);
+    expect(canEditProject(producer, 'p-other').allowed).toBe(false);
+  });
+  it('projects.edit_any lifts the assignment limit; leads and viewers cannot edit projects', () => {
+    expect(canEditProject({ ...producer, grants: ['projects.edit_any'] }, 'p-other').allowed).toBe(true);
+    expect(canEditProject({ role: 'admin' }, 'p-other').allowed).toBe(true);
+    expect(canEditProject(lead, 'p-own').allowed).toBe(false);
+    expect(canEditProject({ role: 'viewer', projectIds: ['p-own'] }, 'p-own').allowed).toBe(false);
+  });
+});
+
+describe('teams (P-17)', () => {
+  it('a resource in several teams is in scope when any of them is authorised', () => {
+    expect(
+      canEditBooking(lead, { projectId: 'p-own', resourceTeams: ['Static Art', 'animation'] }).allowed,
+    ).toBe(true);
+    expect(canEditBooking(lead, { projectId: 'p-own', resourceTeams: [] }).allowed).toBe(false);
   });
 });
