@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { ADMIN, signIn } from './support';
 
 const NAV = ['Dashboard', 'Bookings', 'Resources', 'Load', 'Projects', 'Leave', 'Reports', 'Tutorials'];
 
 test.beforeEach(async ({ page }) => {
+  await signIn(page, ADMIN);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
