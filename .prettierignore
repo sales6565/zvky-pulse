@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+handoff
+prisma/migrations
+package-lock.json
+*.md
+apps/web/src/styles/pulse.css
+# Verbatim engine port: keep line-comparable with the original prototype engine
+packages/core/src/
+apps/server/src/generated/
+playwright-report/
+test-results/
+package-lock.json
