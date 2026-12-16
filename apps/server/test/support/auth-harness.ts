@@ -27,7 +27,12 @@ export async function startIdp(): Promise<{ issuer: string; close: () => Promise
   return { issuer, close: () => new Promise((r) => server.close(() => r())) };
 }
 
-export function makeApp(db: Db, issuer: string, env: Record<string, string> = {}) {
+export function makeApp(
+  db: Db,
+  issuer: string,
+  env: Record<string, string> = {},
+  opts: { now?: () => Date } = {},
+) {
   const config = loadConfig({
     NODE_ENV: 'test',
     APP_BASE_URL: 'http://pulse.test',
@@ -42,7 +47,11 @@ export function makeApp(db: Db, issuer: string, env: Record<string, string> = {}
     ...env,
   });
   const keys = sessionKeys(config);
-  return { app: createApp({ config, logger: createLogger('silent'), db, keys }), config, keys };
+  return {
+    app: createApp({ config, logger: createLogger('silent'), db, keys, now: opts.now }),
+    config,
+    keys,
+  };
 }
 
 export function cookiesFrom(res: { headers: Record<string, unknown> }): Record<string, string> {

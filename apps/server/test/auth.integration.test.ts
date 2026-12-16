@@ -235,7 +235,7 @@ describe.skipIf(!TEST_DB)('authentication and authorisation (MariaDB + mock IdP)
     it('applies role and permission changes to existing sessions immediately', async () => {
       const adminSid = await adminSession();
       const u = await userSession(adminSid, `viewer.three@${DOMAIN}`, 'viewer');
-      expect((await me(app, u.sid)).body.permissions).toEqual(['studio.view']);
+      expect((await me(app, u.sid)).body.permissions).toEqual(['studio.view', 'idle.view']);
       const d = await detail(adminSid, u.id);
       await call(app, adminSid, 'patch', `/api/admin/users/${u.id}`, {
         version: d.version,
@@ -300,7 +300,7 @@ describe.skipIf(!TEST_DB)('authentication and authorisation (MariaDB + mock IdP)
           );
         return seen.get(role)!;
       };
-      expect(await perms('viewer')).toEqual(['studio.view']);
+      expect(await perms('viewer')).toEqual(['studio.view', 'idle.view']);
       expect(await perms('manager')).toEqual(['studio.view', 'idle.view', 'reports.view']);
       const producer = await perms('producer');
       expect(producer).toContain('bookings.edit');

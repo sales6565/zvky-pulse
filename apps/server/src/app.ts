@@ -1,7 +1,7 @@
 /**
  * Express application factory: one process serves the JSON API under /api and the built React app.
  * Security middleware order: helmet (CSP, HSTS…) → request id + logging → body limits → routes → errors.
- * With a database: session → rate limit → CSRF → auth / me / admin routes (Phase 2).
+ * With a database: session → rate limit → CSRF → auth / me / admin routes (Phase 2) → planning routes (Phase 3).
  */
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
@@ -24,6 +24,7 @@ import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
+import { planningRouter } from './routes/planning.js';
 
 export interface AppDeps {
   config: Config;
@@ -32,6 +33,8 @@ export interface AppDeps {
   startedAt?: Date;
   /** Injected in tests; derived from config otherwise. */
   keys?: SessionKeys;
+  /** Clock for the historical-editing policy (tests only). */
+  now?: () => Date;
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -42,6 +45,7 @@ export function createApp({
   db,
   startedAt = new Date(),
   keys: injectedKeys,
+  now,
 }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -101,9 +105,21 @@ export function createApp({
     app.use('/api', authRouter({ db, config, keys, oidc }));
     app.use('/api', meRouter({ db, keys, idleMinutes: config.SESSION_IDLE_TIMEOUT_MINUTES }));
     app.use('/api', adminRouter({ db }));
+    app.use('/api', planningRouter({ db, now }));
   } else {
-    app.use(['/api/auth', '/api/me', '/api/admin'], (_req, _res, next) =>
-      next(new AppError(503, 'DB_UNAVAILABLE', 'The database is not available.')),
+    app.use(
+      [
+        '/api/auth',
+        '/api/me',
+        '/api/admin',
+        '/api/state',
+        '/api/resources',
+        '/api/lists',
+        '/api/clients',
+        '/api/projects',
+        '/api/bookings',
+      ],
+      (_req, _res, next) => next(new AppError(503, 'DB_UNAVAILABLE', 'The database is not available.')),
     );
   }
   app.use('/api', apiNotFound);

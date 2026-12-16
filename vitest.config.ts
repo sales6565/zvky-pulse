@@ -22,6 +22,18 @@ export default defineConfig({
             'apps/server/test/**/*.test.ts',
             'tests/synthetic/**/*.test.ts',
           ],
+          exclude: ['apps/server/test/**/*.integration.test.ts'],
+        },
+      },
+      {
+        // Real-database tests (TEST_DATABASE_URL). They share one _test database, so files run one at a time.
+        resolve: { alias },
+        test: {
+          name: 'db',
+          environment: 'node',
+          include: ['apps/server/test/**/*.integration.test.ts'],
+          fileParallelism: false,
+          testTimeout: 30000,
         },
       },
       {
