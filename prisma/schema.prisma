@@ -1,0 +1,409 @@
+// ZVKY PULSE — MariaDB schema (Prisma 7, mysql provider; MariaDB >= 10.6).
+// Design and rationale: DATABASE.md. Field names follow the prototype data model (handoff doc 03) at the API/engine
+// boundary; columns are snake_case. CHECK constraints and the generated column on resources are added in the
+// hand-written part of the first migration (Prisma does not model them).
+// NEVER add columns for personal contact details (email/phone/Skype/desk of resources), salaries, rates or cost.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../apps/server/src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ---------------------------------------------------------------- access
+
+enum Role {
+  admin
+  manager
+  producer
+  lead
+  mis
+  viewer
+}
+
+enum UserStatus {
+  invited
+  active
+  disabled
+}
+
+model User {
+  id          Int        @id @default(autoincrement())
+  email       String     @unique @db.VarChar(254)
+  googleSub   String?    @unique @map("google_sub") @db.VarChar(64)
+  name        String     @db.VarChar(191)
+  role        Role       @default(viewer)
+  status      UserStatus @default(invited)
+  resourceId  String?    @map("resource_id") @db.VarChar(96)
+  lastLoginAt DateTime?  @map("last_login_at") @db.DateTime(3)
+  version     Int        @default(0)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.DateTime(3)
+  createdBy   Int?       @map("created_by")
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy   Int?       @map("updated_by")
+
+  resource     Resource?       @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  sessions     Session[]
+  preferences  UserPreference?
+  reportAccess ReportAccess?   @relation("ReportAccessUser")
+
+  @@index([resourceId])
+  @@map("users")
+}
+
+model Session {
+  sid        String   @id @db.VarChar(128)
+  userId     Int      @map("user_id")
+  data       Json
+  expiresAt  DateTime @map("expires_at") @db.DateTime(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.DateTime(3)
+  ip         String?  @db.VarChar(64)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model UserPreference {
+  userId      Int       @id @map("user_id")
+  workingDate DateTime? @map("working_date") @db.Date
+  theme       String?   @db.VarChar(16)
+  sound       Boolean   @default(false)
+  chartStyle  String?   @map("chart_style") @db.VarChar(32)
+  prefs       Json?
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+/// Executive report access list: configurable separately from roles (decision B-05).
+model ReportAccess {
+  userId    Int      @id @map("user_id")
+  isOwner   Boolean  @default(false) @map("is_owner")
+  grantedBy Int?     @map("granted_by")
+  grantedAt DateTime @default(now()) @map("granted_at") @db.DateTime(3)
+
+  user User @relation("ReportAccessUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("report_access")
+}
+
+model RateLimit {
+  key     String   @id @db.VarChar(191)
+  count   Int
+  resetAt DateTime @map("reset_at") @db.DateTime(3)
+
+  @@index([resetAt])
+  @@map("rate_limits")
+}
+
+// ---------------------------------------------------------------- master data
+
+enum Source {
+  mis
+  manual
+}
+
+model Client {
+  id         String    @id @db.VarChar(96)
+  name       String    @db.VarChar(191)
+  code       String?   @db.VarChar(32)
+  color      String    @db.Char(7)
+  notes      String?   @db.Text
+  src        Source    @default(manual)
+  archivedAt DateTime? @map("archived_at") @db.DateTime(3)
+  version    Int       @default(0)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  createdBy  String?   @map("created_by") @db.VarChar(191)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy  String?   @map("updated_by") @db.VarChar(191)
+
+  projects    Project[]
+  allocations Allocation[]
+
+  @@index([name])
+  @@map("clients")
+}
+
+enum ResourceStatus {
+  Active
+  Upcoming
+  Inactive
+}
+
+/// An artist/animator on the studio planner. Resources do not log in. No contact details are ever stored.
+model Resource {
+  id           String         @id @db.VarChar(96)
+  name         String         @db.VarChar(191)
+  aliases      Json
+  empId        String?        @map("emp_id") @db.VarChar(32)
+  dept         String?        @db.VarChar(64)
+  primarySkill String?        @map("primary_skill") @db.VarChar(128)
+  secondary    Json
+  software     Json
+  proficiency  Json
+  level        String?        @db.VarChar(64)
+  sourceLevel  String?        @map("source_level") @db.VarChar(64)
+  designation  String?        @db.VarChar(128)
+  joining      DateTime?      @db.Date
+  exitDate     DateTime?      @map("exit_date") @db.Date
+  status       ResourceStatus @default(Active)
+  inactiveBy   String?        @map("inactive_by") @db.VarChar(16)
+  src          Source         @default(manual)
+  edited       Json
+  /// Row version (optimistic locking of the resource record).
+  version      Int            @default(0)
+  /// Version of this person's booking list; every allocation write checks and bumps it (handoff doc 07).
+  allocVersion Int            @default(0) @map("alloc_version")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  createdBy    String?        @map("created_by") @db.VarChar(191)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy    String?        @map("updated_by") @db.VarChar(191)
+
+  allocations Allocation[]
+  users       User[]
+
+  @@index([status])
+  @@map("resources")
+}
+
+enum ProjectStatus {
+  Active
+  StartingSoon @map("Starting soon")
+  OnHold       @map("On hold")
+  Completed
+  Closed
+}
+
+enum Priority {
+  High
+  Normal
+  Low
+}
+
+model Project {
+  id             String        @id @db.VarChar(96)
+  matchKey       String?       @unique @map("match_key") @db.VarChar(191)
+  name           String        @db.VarChar(191)
+  clientId       String        @map("client_id") @db.VarChar(96)
+  producer       String?       @db.VarChar(191)
+  producerUserId Int?          @map("producer_user_id")
+  startDate      DateTime?     @map("start_date") @db.Date
+  endDate        DateTime?     @map("end_date") @db.Date
+  status         ProjectStatus @default(Active)
+  priority       Priority      @default(Normal)
+  headcount      Int?
+  color          String?       @db.Char(7)
+  notes          String?       @db.Text
+  src            Source        @default(manual)
+  inProducerList Boolean?      @map("in_producer_list")
+  inLeadList     Boolean?      @map("in_lead_list")
+  producerBlock  Int?          @map("producer_block")
+  closedBy       String?       @map("closed_by") @db.VarChar(16)
+  closedAt       DateTime?     @map("closed_at") @db.DateTime(3)
+  edited         Json
+  version        Int           @default(0)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  createdBy      String?       @map("created_by") @db.VarChar(191)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy      String?       @map("updated_by") @db.VarChar(191)
+
+  client      Client         @relation(fields: [clientId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  owners      ProjectOwner[]
+  allocations Allocation[]
+
+  @@index([clientId])
+  @@index([status])
+  @@map("projects")
+}
+
+enum OwnerRole {
+  co_producer
+  lead
+}
+
+enum Discipline {
+  none        @map("")
+  StaticArt   @map("Static Art")
+  Animation
+}
+
+/// Co-producers and leads of a project (the main producer is projects.producer). Names as MIS writes them;
+/// user_id links an owner to a login when one exists.
+model ProjectOwner {
+  projectId  String     @map("project_id") @db.VarChar(96)
+  role       OwnerRole
+  name       String     @db.VarChar(191)
+  discipline Discipline @default(none)
+  userId     Int?       @map("user_id")
+  position   Int        @default(0)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, role, name, discipline])
+  @@index([name])
+  @@map("project_owners")
+}
+
+// ---------------------------------------------------------------- planning
+
+enum RangeType {
+  client
+  internal
+  training
+  leave
+  idle
+}
+
+/// A booking range (inclusive calendar dates). The day matrix is computed by the engine and never stored.
+/// Leave is stored here as t = 'leave', as in the prototype.
+model Allocation {
+  id             String    @id @db.VarChar(96)
+  resourceId     String    @map("resource_id") @db.VarChar(96)
+  s              DateTime  @db.Date
+  e              DateTime  @db.Date
+  t              RangeType
+  clientId       String?   @map("client_id") @db.VarChar(96)
+  projectId      String?   @map("project_id") @db.VarChar(96)
+  autoMapped     Boolean   @default(false) @map("auto_mapped")
+  label          String?   @db.VarChar(191)
+  leaveType      String?   @map("leave_type") @db.VarChar(64)
+  note           String?   @db.VarChar(500)
+  pct            Int       @default(100) @db.TinyInt
+  src            Source    @default(manual)
+  /// Position in the person's booking list. The engine is order-sensitive (with a double booking the first
+  /// range keeps the day's status), so the list order is persisted exactly.
+  seq            Int       @default(0)
+  /// Set when a user knowingly kept a conflicting booking ("Keep both"). Overrides need explicit authorisation
+  /// and always record who, when and why (owner decision 2026-12-16).
+  overrideBy     Int?      @map("override_by")
+  overrideAt     DateTime? @map("override_at") @db.DateTime(3)
+  overrideReason String?   @map("override_reason") @db.VarChar(500)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  createdBy      String?   @map("created_by") @db.VarChar(191)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy      String?   @map("updated_by") @db.VarChar(191)
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  client   Client?  @relation(fields: [clientId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  project  Project? @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([resourceId, seq])
+  @@index([resourceId, s, e])
+  @@index([projectId])
+  @@index([clientId])
+  @@map("allocations")
+}
+
+model Holiday {
+  d         DateTime @id @db.Date
+  label     String   @db.VarChar(191)
+  detected  Boolean  @default(false)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  createdBy String?  @map("created_by") @db.VarChar(191)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy String?  @map("updated_by") @db.VarChar(191)
+
+  @@map("holidays")
+}
+
+/// Master lists and thresholds (levels, software, departments, disciplines, workDays, longIdleDays,
+/// endingSoonDays, statuses, priorities, leaveTypes, misOrder, removedHolidays, allowedDomains …).
+model Setting {
+  key       String   @id @db.VarChar(64)
+  value     Json
+  version   Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy String?  @map("updated_by") @db.VarChar(191)
+
+  @@map("settings")
+}
+
+// ---------------------------------------------------------------- import, snapshots, audit
+
+enum ImportStatus {
+  uploaded
+  previewed
+  applied
+  discarded
+  failed
+}
+
+/// MIS import record. Original workbooks are NEVER stored (decision B-09): only this metadata.
+model Import {
+  id              Int          @id @default(autoincrement())
+  asOf            DateTime?    @map("as_of") @db.Date
+  plannerName     String?      @map("planner_name") @db.VarChar(255)
+  plannerBytes    Int?         @map("planner_bytes")
+  plannerSha256   String?      @map("planner_sha256") @db.Char(64)
+  runningName     String?      @map("running_name") @db.VarChar(255)
+  runningBytes    Int?         @map("running_bytes")
+  runningSha256   String?      @map("running_sha256") @db.Char(64)
+  status          ImportStatus @default(uploaded)
+  counts          Json?
+  validationErrors Json?       @map("validation_errors")
+  preview         Json?
+  decisions       Json?
+  error           String?      @db.VarChar(1000)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  createdBy       Int?         @map("created_by")
+  appliedAt       DateTime?    @map("applied_at") @db.DateTime(3)
+  appliedBy       Int?         @map("applied_by")
+
+  snapshots Snapshot[]
+
+  @@index([createdAt])
+  @@map("imports")
+}
+
+/// Sanitised snapshot per applied import ("what changed"): grid codes and lightweight masters only.
+model Snapshot {
+  id        DateTime @id @db.Date
+  importId  Int?     @map("import_id")
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  import Import? @relation(fields: [importId], references: [id], onDelete: SetNull)
+
+  @@map("snapshots")
+}
+
+/// Append-only audit trail. Written in the same transaction as the change it records.
+model ActivityLog {
+  id         BigInt   @id @default(autoincrement())
+  at         DateTime @default(now()) @db.DateTime(3)
+  userId     Int?     @map("user_id")
+  byName     String   @map("by_name") @db.VarChar(191)
+  action     String   @db.VarChar(64)
+  target     String?  @db.VarChar(255)
+  entityType String?  @map("entity_type") @db.VarChar(32)
+  entityId   String?  @map("entity_id") @db.VarChar(96)
+  oldValue   String?  @map("old_value") @db.Text
+  newValue   String?  @map("new_value") @db.Text
+  reason     String?  @db.VarChar(500)
+  requestId  String?  @map("request_id") @db.VarChar(64)
+
+  @@index([at])
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@map("activity_log")
+}
+
+/// Key/value runtime metadata. Holds `data_version`, bumped by every write (drives live refresh).
+model Meta {
+  key   String @id @db.VarChar(64)
+  value String @db.VarChar(255)
+
+  @@map("meta")
+}
