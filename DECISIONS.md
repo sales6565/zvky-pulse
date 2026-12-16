@@ -167,6 +167,30 @@ matrix recommendation below, this section wins.
 | P-19 | New permission `bookings.edit_past` (default: MIS and Super Administrator) implements B-27; new permission `projects.edit_any` implements P-13. `idle.view` becomes a default for every role (X5). | B-27, P-13, X5 |
 | P-20 | The prototype drawer's "Client (no project yet)" type is not offered for **new** bookings (B-01); it stays for editing existing client-level bookings. Allocation percentage is a field in the drawer (default 100 %). | B-01, owner's "allocation percentages" |
 
+## Phase 4 authorisation — decisions (owner message, 2026-12-16)
+
+Numbering note: the owner's message called the training rule "P-11" and the mapping rule "P-12". In this file
+the IDs are the other way round (P-11 = mapping, P-12 = training/idle/internal). The decisions are recorded by
+content under this file's IDs; code comments use this file's IDs.
+
+| ID | Decision | Where |
+|---|---|---|
+| P-12 (changed) | **Training, internal work and idle are not limited to MIS and Super Administrators.** Producers and leads manage them for people in their **explicitly authorised teams**, through a new granular permission `bookings.edit_team` (default for producer and lead roles; can be denied per user). They still cannot remove or shorten another producer's client bookings without permission on those bookings; existing client work is never removed silently; conflict rules, confirmation, the historical policy and the audit all apply. Idle is normally derived from the absence of work; the prototype's explicit idle and "Set day status" stay, with the same safeguards. The engine is unchanged. | Phase 4 server + UI |
+| P-11 (approved) | Final mapping of historical client-only bookings to projects stays restricted to `bookings.edit_any` (MIS, Super Administrators, explicitly authorised users). Producers see unmapped bookings ("Assign to project" pool on project and client pages, "client-level" marks in the grid) but cannot map them. No mapping approval workflow (none in the specification). Mappings are never guessed. | Phase 3 rule kept, Phase 4 visibility |
+| P-13…P-20 | **Not yet approved** — presented again in the Phase 4 report; the implementation stays as built and is easy to change. | — |
+| B-02 | Client relationships stay separate until explicitly confirmed. | — |
+
+### Phase 4 implementation interpretations (await confirmation; each easy to change)
+
+| ID | Interpretation | Why |
+|---|---|---|
+| P-21 | "Explicitly authorised teams" (P-12) means teams listed on the user's team scope. A studio-wide resource scope (producers' default) is **not** enough: an administrator assigns teams to a producer before they can set training, internal work or idle. | Owner: "within explicitly authorised resource and team scopes" |
+| P-22 | National holidays: `holidays.edit` (Super Administrator by default; can be granted). Adding, moving, renaming or deleting a holiday dated **before today** changes past figures, so it also needs `bookings.edit_past` and a reason (B-27). A deleted or moved-away date is remembered in `removedHolidays` so a later MIS import does not re-add it silently. Deleting removes the row; the audit log keeps the old value. | "Historical holiday preservation" |
+| P-23 | Leave: `leave.edit` within the resource scope (producers studio-wide, leads their teams). Leave that covers bookings needs confirmation (the bookings stay and are listed). Cancelling leave is always confirmed. Past dates follow B-27. Leave before the joining date or after the exit date is refused. The leave type must be on the configurable list. | Doc 02/04, B-27, X3/X4 |
+| P-24 | The working date, the dashboard chart style and the sound setting persist per user on the server (`user_preferences`), never in browser storage. | Doc 02 "selected date persists per user"; no localStorage |
+| P-25 | The Reports navigation item opens for every user with `idle.view` (all roles, X5) and lands on Idle analysis; the executive report tab arrives in Phase 6 behind its own access list. The nav stays at 8 items. | X5 + X8 |
+| P-26 | GET /api/state loads bookings that ended at most `stateHistoryDays` ago (setting, default 730 days, minimum 90) so the browser never loads unlimited history. Older bookings stay in the database, the audit log and exports. | Owner: "Avoid loading unlimited historical data" |
+
 ## Open business decisions
 
 | ID | Question | Ask | Needed by |
@@ -175,8 +199,8 @@ matrix recommendation below, this section wins.
 | B-07 | What does the second table on the MIS Producers sheet mean (currently counted as co-producers)? | MIS | Phase 5 |
 | B-08 | MIS sign-off of the export format | MIS | Phase 5 |
 | B-10 | Import historical leave from the old Google Sheets leave tracker at go-live? | Owner | Phase 9 |
-| B-11 | Half-day leave: keep "counts as working" (engine) or count as 0.5? | Owner | Phase 4 |
-| B-14 | 2027 national holidays and official job titles from HR | Owner / HR | Phase 4 |
+| B-11 | Half-day leave: keep "counts as working" (engine, current behaviour — shown as a lighter bar on the leave board only) or count as 0.5? Options in the Phase 4 report; capacity calculations unchanged until decided. | Owner | Phase 4 → open |
+| B-14 | 2027 national holidays and official job titles from HR (development uses synthetic holidays only) | Owner / HR | Before UAT |
 | B-16 | Go-live data: import the latest MIS pair (handoff recommendation) or migrate the prototype seed? | Owner | Phase 9 |
 | B-17 | Is `pulse.zvky.com` confirmed; who controls DNS? Staging subdomain wanted? | Owner | Phase 8 |
 | B-18 | Backup expectations (acceptable data loss / downtime) and off-server backup location | Owner | Phase 8 |
