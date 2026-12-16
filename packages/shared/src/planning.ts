@@ -254,6 +254,42 @@ export const DayStatus = z.strictObject({
 });
 export type DayStatus = z.infer<typeof DayStatus>;
 
+// ---------------------------------------------------------------- leave and holidays (Phase 4)
+
+const leaveFields = {
+  s: isoDate,
+  e: isoDate,
+  /** One of the configurable leave types (settings.leaveTypes). */
+  type: z.string().trim().min(1).max(64),
+  note: optText(500),
+  confirm: z.boolean().optional(),
+  /** Mandatory when dates before today change (B-27). */
+  reason,
+  dryRun: z.boolean().optional(),
+};
+
+/** Leave sits on top of bookings (engine mode "plain"): it never removes a booking (doc 04 §7). */
+export const LeaveCreate = z
+  .strictObject({ resourceId: entityId, allocVersion: version, ...leaveFields })
+  .refine(whatOk, { message: 'The end date is before the start date.', path: ['e'] });
+export type LeaveCreate = z.infer<typeof LeaveCreate>;
+
+export const LeaveUpdate = z
+  .strictObject({ resourceId: entityId, allocVersion: version, ...leaveFields })
+  .refine(whatOk, { message: 'The end date is before the start date.', path: ['e'] });
+export type LeaveUpdate = z.infer<typeof LeaveUpdate>;
+
+export const LeaveCancel = BookingCancel;
+export type LeaveCancel = BookingCancel;
+
+const holidayLabel = z.string().trim().min(1).max(191);
+export const HolidayCreate = z.strictObject({ d: isoDate, label: holidayLabel, reason });
+export type HolidayCreate = z.infer<typeof HolidayCreate>;
+export const HolidayUpdate = z.strictObject({ version, d: isoDate, label: holidayLabel, reason });
+export type HolidayUpdate = z.infer<typeof HolidayUpdate>;
+export const HolidayDelete = z.strictObject({ version, reason });
+export type HolidayDelete = z.infer<typeof HolidayDelete>;
+
 // ---------------------------------------------------------------- responses
 
 /** A booking range as the API returns it (engine field names, plus override details). */
@@ -287,6 +323,8 @@ export interface BookingPlanPerson {
   result: BookingRange[];
   /** Earliest date that changes, or null when nothing changes. */
   firstChangedDay: string | null;
+  /** Bookings that stay unchanged but are covered by new leave (shown so capacity impact is clear). */
+  kept?: BookingRange[];
   /** True when a date before today (studio time zone) changes (B-27). */
   past: boolean;
   /** Set when this person is skipped (skipConflicted). */

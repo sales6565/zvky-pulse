@@ -1,5 +1,6 @@
 /**
- * Booking writes (Phase 3): create, edit, cancel, reassign, "Assign to project" and "Set day status".
+ * Booking writes (Phase 3): create, edit, cancel, reassign, "Assign to project" and "Set day status";
+ * leave writes (Phase 4).
  *
  * Every write:
  *  1. locks the booking lists of everyone involved — the resource rows, always in id order (SELECT … FOR UPDATE),
@@ -22,14 +23,23 @@ import {
   type BookingReassign,
   type BookingUpdate,
   type DayStatus,
+  type LeaveCancel,
+  type LeaveCreate,
+  type LeaveUpdate,
+  MIN_REASON_LENGTH,
+  canEditLeave,
+  canEditPast,
+  isMeaningfulReason,
 } from '@pulse/shared';
 import type { Db } from '../db.js';
-import { notFound } from '../errors.js';
+import { AppError, notFound } from '../errors.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { writeAudit, type Tx } from './audit.js';
 import {
   assess,
+  changedRanges,
   employmentProblem,
+  firstChangedDay,
   splitRange,
   studioToday,
   toApiRange,
@@ -576,4 +586,206 @@ async function guarded<T>(
     });
     throw err;
   }
+}
+
+// ----------------------------------------------------------------------------------------------- leave (Phase 4)
+
+/** Work, internal and training bookings that new leave covers (they stay; leave sits on top — doc 04 §7). */
+function coveredBookings(list: Range[], s: string, e: string, ignoreId?: string): Range[] {
+  return list.filter((r) => r.id !== ignoreId && r.t !== 'leave' && r.t !== 'idle' && r.s <= e && r.e >= s);
+}
+
+async function leaveTypeOk(tx: Tx, type: string) {
+  const types = await getSetting<string[]>(tx, 'leaveTypes', []);
+  if (!types.includes(type))
+    throw invalid(`“${type}” is not one of the leave types. Choose one from the list.`);
+}
+
+interface LeaveSpec {
+  action: 'leave.create' | 'leave.update' | 'leave.cancel';
+  person: Locked;
+  people: Map<string, Locked>;
+  after: Range[];
+  kept: Range[];
+  confirm?: boolean;
+  reason?: string;
+  dryRun?: boolean;
+  alwaysConfirm?: boolean;
+  detail?: Record<string, unknown>;
+}
+
+/**
+ * Judge and save a leave change: leave permission within the resource scope (canEditLeave), the historical
+ * policy (B-27: past dates need bookings.edit_past and a reason), confirmation when the leave covers bookings
+ * (they are kept — the plan lists them so the capacity impact is visible), audit in the same transaction.
+ */
+async function finishLeave(tx: Tx, actor: Actor, pol: Policy, w: LeaveSpec): Promise<BookingResult> {
+  const p = w.person;
+  const d = canEditLeave(actor.access.subject, p.teams);
+  if (!d.allowed) throw new AppError(403, 'FORBIDDEN', `${p.name}: ${d.reason}`);
+  const first = firstChangedDay(p.list, w.after);
+  const past = !!first && first < pol.today;
+  if (past && pol.lockPast) {
+    const dp = canEditPast(actor.access.subject);
+    if (!dp.allowed) throw new AppError(403, 'PAST_LOCKED', dp.reason);
+  }
+  const { removed, added } = changedRanges(p.list, w.after);
+  const needsReason = past && pol.lockPast && !isMeaningfulReason(w.reason);
+  const needsConfirm = !!first && !w.confirm && (w.kept.length > 0 || past || !!w.alwaysConfirm);
+  const messages: string[] = [];
+  if (w.kept.length)
+    messages.push(
+      'This leave covers existing bookings. They are kept, but the person counts as on leave for those days.',
+    );
+  if (past) messages.push('This changes dates before today. A reason is required.');
+  if (needsReason)
+    messages.push(`Give a reason of at least ${MIN_REASON_LENGTH} characters that explains the change.`);
+  const plan: BookingPlan = {
+    today: pol.today,
+    people: [
+      {
+        resourceId: p.id,
+        name: p.name,
+        conflicts: [],
+        changed: removed.map(toApiRange),
+        result: added.map(toApiRange),
+        kept: w.kept.map(toApiRange),
+        firstChangedDay: first,
+        past,
+      },
+    ],
+    needs: { conflictChoice: false, confirm: needsConfirm, reason: needsReason, modes: [] },
+    messages,
+  };
+  if (needsConfirm || needsReason)
+    throw new AppError(409, 'NEEDS_CONFIRMATION', 'Please review and confirm this change.', plan);
+  const result: BookingResult = { saved: false, plan, alloc: {}, allocVersions: {} };
+  if (w.dryRun || !first) return { ...result, saved: !first && !w.dryRun };
+  result.allocVersions[p.id] = await saveList(tx, p, w.after, actor.user.name);
+  result.alloc[p.id] = w.after.map(toApiRange);
+  await writeAudit(tx, {
+    actor: auditActor(actor),
+    action: w.action,
+    entityType: 'resource',
+    entityId: p.id,
+    target: p.name,
+    oldValue: { changed: plan.people[0]!.changed },
+    newValue: {
+      result: plan.people[0]!.result,
+      ...(w.kept.length ? { bookingsKept: plan.people[0]!.kept } : {}),
+      ...(w.detail ?? {}),
+      ...(past ? { pastDatesChanged: true, firstChangedDay: first } : {}),
+    },
+    reason: w.reason ?? null,
+    requestId: actor.requestId,
+  });
+  await bumpDataVersion(tx);
+  result.saved = true;
+  return result;
+}
+
+export async function createLeave(deps: BookingDeps, actor: Actor, b: LeaveCreate): Promise<BookingResult> {
+  const run = () =>
+    inTx(deps.db, async (tx) => {
+      const pol = await policy(tx, deps.now?.() ?? new Date());
+      const people = await lockPeople(tx, [b.resourceId]);
+      const p = people.get(b.resourceId)!;
+      checkVersion(p, b.allocVersion);
+      await leaveTypeOk(tx, b.type);
+      const problem = employmentProblem(p, b.s, b.e);
+      if (problem) throw invalid(problem.replace('bookings', 'leave'));
+      if (p.list.some((x) => x.t === 'leave' && x.src !== 'mis' && x.s === b.s && x.e === b.e))
+        throw new AppError(409, 'DUPLICATE', 'That leave is already recorded.');
+      const prop: Range = {
+        id: newId('a'),
+        s: b.s,
+        e: b.e,
+        t: 'leave',
+        lt: b.type,
+        src: 'manual',
+        by: actor.user.name,
+      };
+      if (b.note) prop.note = b.note;
+      const after = applyAllocation(p.list, prop, 'plain');
+      return finishLeave(tx, actor, pol, {
+        action: 'leave.create',
+        person: p,
+        people,
+        after,
+        kept: coveredBookings(p.list, b.s, b.e),
+        confirm: b.confirm,
+        reason: b.reason,
+        dryRun: b.dryRun,
+        detail: { type: b.type },
+      });
+    });
+  return guarded(deps.db, actor, 'leave.create', run, { id: b.resourceId, attempted: b });
+}
+
+export async function updateLeave(
+  deps: BookingDeps,
+  actor: Actor,
+  id: string,
+  b: LeaveUpdate,
+): Promise<BookingResult> {
+  const run = () =>
+    inTx(deps.db, async (tx) => {
+      const pol = await policy(tx, deps.now?.() ?? new Date());
+      const people = await lockPeople(tx, [b.resourceId]);
+      const p = people.get(b.resourceId)!;
+      checkVersion(p, b.allocVersion);
+      const orig = p.list.find((r) => r.id === id);
+      if (!orig || orig.t !== 'leave') throw notFound('Leave not found.');
+      await leaveTypeOk(tx, b.type);
+      const problem = employmentProblem(p, b.s, b.e);
+      if (problem) throw invalid(problem.replace('bookings', 'leave'));
+      const rest = p.list.filter((r) => r.id !== id);
+      const prop: Range = { ...orig, s: b.s, e: b.e, lt: b.type, src: 'manual' };
+      if (b.note) prop.note = b.note;
+      else delete prop.note;
+      const after = applyAllocation(rest, prop, 'plain');
+      return finishLeave(tx, actor, pol, {
+        action: 'leave.update',
+        person: p,
+        people,
+        after,
+        kept: coveredBookings(p.list, b.s, b.e, id),
+        confirm: b.confirm,
+        reason: b.reason,
+        dryRun: b.dryRun,
+        detail: { leaveId: id, type: b.type },
+      });
+    });
+  return guarded(deps.db, actor, 'leave.update', run, { id: b.resourceId, attempted: { leaveId: id, ...b } });
+}
+
+/** Cancel leave: the days return to whatever is booked underneath (prototype lfDel). Always confirmed. */
+export async function cancelLeave(
+  deps: BookingDeps,
+  actor: Actor,
+  id: string,
+  b: LeaveCancel,
+): Promise<BookingResult> {
+  const run = () =>
+    inTx(deps.db, async (tx) => {
+      const pol = await policy(tx, deps.now?.() ?? new Date());
+      const people = await lockPeople(tx, [b.resourceId]);
+      const p = people.get(b.resourceId)!;
+      checkVersion(p, b.allocVersion);
+      const orig = p.list.find((r) => r.id === id);
+      if (!orig || orig.t !== 'leave') throw notFound('Leave not found.');
+      return finishLeave(tx, actor, pol, {
+        action: 'leave.cancel',
+        person: p,
+        people,
+        after: p.list.filter((r) => r.id !== id),
+        kept: [],
+        confirm: b.confirm,
+        reason: b.reason,
+        dryRun: b.dryRun,
+        alwaysConfirm: true,
+        detail: { leaveId: id },
+      });
+    });
+  return guarded(deps.db, actor, 'leave.cancel', run, { id: b.resourceId, attempted: { leaveId: id } });
 }

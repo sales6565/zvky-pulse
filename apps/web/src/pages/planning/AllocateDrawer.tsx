@@ -40,7 +40,7 @@ type Action = { kind: 'save' | 'cancel' | 'reassign'; method: 'POST' | 'PATCH'; 
 
 const norm = (s: string) => s.trim().toLowerCase();
 
-/** What this user may book (UX only — the server decides). Mirrors canEditBooking (P-05, P-12, B-03/B-04). */
+/** What this user may book (UX only — the server decides). Mirrors canEditBooking (P-05, P-11, P-12, B-03/B-04). */
 export function useBookingRules() {
   const { me, can } = useAuth();
   const editAny = can('bookings.edit_any');

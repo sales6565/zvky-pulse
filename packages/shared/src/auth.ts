@@ -14,7 +14,7 @@ export interface MeResponse {
   teams: string[];
   executiveAccess: boolean;
   csrfToken: string;
-  preferences: { theme: Theme | null };
+  preferences: Preferences;
   session: { idleTimeoutMinutes: number; expiresAt: string };
 }
 
@@ -41,7 +41,31 @@ const resourceId = z
 const version = z.number().int().min(0);
 const permission = z.enum(PERMISSIONS);
 
-export const ThemeInput = z.strictObject({ theme: z.enum(THEMES).nullable() });
+/** Dashboard chart styles (prototype GSTYLES); the choice is remembered per user. */
+export const CHART_STYLES = ['weekly', 'bars', 'area', 'diverge', 'lanes', 'cal'] as const;
+export type ChartStyle = (typeof CHART_STYLES)[number];
+
+/** Per-user preferences stored on the server (never in browser storage). */
+export interface Preferences {
+  theme: Theme | null;
+  /** The selected working date persists per user (doc 02, global). */
+  workingDate: string | null;
+  chartStyle: ChartStyle | null;
+  /** Soft sounds, off by default. */
+  sound: boolean;
+}
+
+export const PreferencesInput = z.strictObject({
+  theme: z.enum(THEMES).nullable().optional(),
+  workingDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
+  chartStyle: z.enum(CHART_STYLES).nullable().optional(),
+  sound: z.boolean().optional(),
+});
+export type PreferencesInput = z.infer<typeof PreferencesInput>;
 
 export const CreateUserInput = z.strictObject({
   email,

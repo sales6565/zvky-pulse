@@ -66,7 +66,7 @@ describe('role defaults', () => {
   });
   it('the navigation keeps 8 items and Reports needs reports.view', () => {
     expect(Object.keys(NAV_PERMISSION)).toHaveLength(8);
-    expect(NAV_PERMISSION.reports).toBe('reports.view');
+    expect(NAV_PERMISSION.reports).toBe('idle.view'); // X5, P-25
   });
 });
 
@@ -185,5 +185,49 @@ describe('teams (P-17)', () => {
       canEditBooking(lead, { projectId: 'p-own', resourceTeams: ['Static Art', 'animation'] }).allowed,
     ).toBe(true);
     expect(canEditBooking(lead, { projectId: 'p-own', resourceTeams: [] }).allowed).toBe(false);
+  });
+});
+
+describe('training, internal and idle within explicit teams (P-12)', () => {
+  it('leads set training, internal and idle for their own teams only', () => {
+    for (const kind of ['training', 'internal', 'idle'])
+      expect(canEditBooking(lead, { projectId: null, kind, resourceTeams: 'Animation' }).allowed).toBe(true);
+    expect(
+      canEditBooking(lead, { projectId: null, kind: 'training', resourceTeams: 'Static Art' }).allowed,
+    ).toBe(false);
+  });
+  it('a studio-wide resource scope is not an explicit team authorisation', () => {
+    expect(
+      canEditBooking(producer, { projectId: null, kind: 'training', resourceTeams: 'Animation' }).allowed,
+    ).toBe(false);
+    expect(
+      canEditBooking(
+        { ...producer, teams: ['Animation'] },
+        { projectId: null, kind: 'training', resourceTeams: 'Animation' },
+      ).allowed,
+    ).toBe(true);
+  });
+  it('historical client-only bookings still need edit-any (P-11); a denied team permission is withdrawn', () => {
+    expect(
+      canEditBooking(lead, { projectId: null, kind: 'client', resourceTeams: 'Animation' }).allowed,
+    ).toBe(false);
+    expect(canEditBooking(lead, { projectId: null, resourceTeams: 'Animation' }).allowed).toBe(false);
+    expect(
+      canEditBooking(
+        { ...lead, denies: ['bookings.edit_team'] },
+        { projectId: null, kind: 'idle', resourceTeams: 'Animation' },
+      ).allowed,
+    ).toBe(false);
+  });
+  it('producer and lead roles hold the team permission by default; management, MIS-free roles and viewers do not', () => {
+    expect(can(producer, 'bookings.edit_team') && can(lead, 'bookings.edit_team')).toBe(true);
+    expect(
+      can({ role: 'manager' }, 'bookings.edit_team') || can({ role: 'viewer' }, 'bookings.edit_team'),
+    ).toBe(false);
+  });
+  it('keeping internal work alongside a clash still needs the override permission', () => {
+    const t = { projectId: null, kind: 'internal', resourceTeams: 'Animation' };
+    expect(canOverrideConflict(lead, t).allowed).toBe(false);
+    expect(canOverrideConflict({ ...lead, grants: ['bookings.override'] }, t).allowed).toBe(true);
   });
 });

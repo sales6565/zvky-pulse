@@ -19,6 +19,7 @@ export const PERMISSIONS = [
   'reports.view',
   'bookings.edit',
   'bookings.edit_any',
+  'bookings.edit_team',
   'bookings.override',
   'bookings.edit_past',
   'leave.edit',
@@ -61,6 +62,12 @@ export const PERMISSION_INFO: Record<Permission, { label: string; group: string;
     label: 'Edit any booking',
     group: 'Planning',
     description: 'Edit bookings on any project and for any resource, including other producers’ bookings.',
+  },
+  'bookings.edit_team': {
+    label: 'Training, internal and idle for my teams',
+    group: 'Planning',
+    description:
+      'Set training, internal work and idle for people in the teams explicitly authorised for you (P-12). Never removes other people’s client bookings without their own permission.',
   },
   'bookings.override': {
     label: 'Override booking conflicts',
@@ -134,11 +141,12 @@ export const ROLE_DEFAULTS: Record<Role, readonly Permission[]> = {
     'idle.view',
     'reports.view',
     'bookings.edit',
+    'bookings.edit_team',
     'leave.edit',
     'clients_projects.edit',
   ],
   // B-03 / B-26 / doc 07: book on assigned projects within authorised teams; edit leave within teams.
-  lead: ['studio.view', 'idle.view', 'reports.view', 'bookings.edit', 'leave.edit'],
+  lead: ['studio.view', 'idle.view', 'reports.view', 'bookings.edit', 'bookings.edit_team', 'leave.edit'],
   // Doc 07 + owner: import, export, reconciliation; edit bookings for anyone, incl. past dates (B-27);
   // resource master. No conflict override by default (X7).
   mis: [
@@ -209,9 +217,14 @@ export function inResourceScope(s: Subject, resourceTeams: Teams): boolean {
   return teamList(resourceTeams).some((t) => mine.has(t));
 }
 
+/** Range kinds that are not client work: managed within explicitly authorised teams (P-12). */
+export const TEAM_KINDS: ReadonlySet<string> = new Set(['internal', 'training', 'idle']);
+
 export interface BookingTarget {
   /** Project of the booking; null for client-level, internal, training and idle ranges. */
   projectId: string | null;
+  /** Range kind (client, internal, training, idle, leave). Needed for the P-12 team rule; omitted = client. */
+  kind?: string;
   /** Teams of the booked resource (its department team, plus any cross-department teams). */
   resourceTeams: Teams;
 }
@@ -221,14 +234,38 @@ const deny = (reason: string): Decision => ({ allowed: false, reason });
 const allow: Decision = { allowed: true };
 
 /**
+ * Is the resource in one of the teams explicitly authorised for the subject? Unlike inResourceScope this ignores
+ * a studio-wide ("all") resource scope: P-12 requires an explicit team authorisation.
+ */
+export function inExplicitTeams(s: Subject, resourceTeams: Teams): boolean {
+  const mine = new Set((s.teams ?? []).map(norm));
+  return teamList(resourceTeams).some((t) => mine.has(t));
+}
+
+/**
  * May the subject create or modify this booking?
- * Bookings without a project need `bookings.edit_any` until the owner decides otherwise (DECISIONS P-05, B-01).
+ * - `bookings.edit_any`: any booking.
+ * - Training, internal work and idle (P-12): `bookings.edit_team` for people in explicitly authorised teams.
+ * - Client work: `bookings.edit` on an assigned project within the resource scope. Historical client-level
+ *   bookings (no project) need `bookings.edit_any` (P-05, P-11, B-01).
  */
 export function canEditBooking(s: Subject, t: BookingTarget): Decision {
   const perms = effectivePermissions(s);
   if (perms.has('bookings.edit_any')) return allow;
+  if (t.kind && TEAM_KINDS.has(t.kind)) {
+    if (!perms.has('bookings.edit_team'))
+      return deny(
+        'Training, internal work and idle need the “Training, internal and idle for my teams” permission.',
+      );
+    return inExplicitTeams(s, t.resourceTeams)
+      ? allow
+      : deny('Training, internal work and idle can only be set for people in your authorised teams.');
+  }
   if (!perms.has('bookings.edit')) return deny('You don’t have permission to edit bookings.');
-  if (!t.projectId) return deny('Bookings without a project need the “Edit any booking” permission.');
+  if (!t.projectId)
+    return deny(
+      'Client bookings without a project can only be changed with the “Edit any booking” permission.',
+    );
   if (!(s.projectIds ?? []).includes(t.projectId)) return deny('This project is not assigned to you.');
   if (!inResourceScope(s, t.resourceTeams)) return deny('This resource is outside your authorised teams.');
   return allow;
@@ -318,6 +355,7 @@ export const NAV_PERMISSION: Record<string, Permission | null> = {
   load: 'studio.view',
   projects: 'studio.view',
   leave: 'studio.view',
-  reports: 'reports.view',
+  // Reports opens for everyone with idle analysis (X5, P-25); management and executive reports check their own access.
+  reports: 'idle.view',
   tutorials: null,
 };

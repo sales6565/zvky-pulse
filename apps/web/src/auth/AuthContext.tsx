@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const theme: Theme = nextTheme();
         applyTheme(theme);
         if (!me) return;
-        setState({ kind: 'authenticated', me: { ...me, preferences: { theme } } });
+        setState({ kind: 'authenticated', me: { ...me, preferences: { ...me.preferences, theme } } });
         await api('PUT', '/api/me/preferences', { theme }).catch(() => undefined);
       },
     };

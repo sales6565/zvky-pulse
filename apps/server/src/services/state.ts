@@ -4,7 +4,7 @@
  * through the services, which re-check everything on the server.
  * Never includes personal contact details (none are stored).
  */
-import { defaultSettings, type Range } from '@pulse/core';
+import { addDays, defaultSettings, type Range } from '@pulse/core';
 import type { Db } from '../db.js';
 import type { Access } from '../auth/subject.js';
 import { rowToRange, toIso } from './common.js';
@@ -12,7 +12,18 @@ import { clientView, projectView } from './master.js';
 import { resourceView } from './resources.js';
 import { studioToday } from './booking-plan.js';
 
+/** Default history window of GET /api/state (setting `stateHistoryDays`): bookings that ended earlier are left out. */
+export const DEFAULT_HISTORY_DAYS = 730;
+
 export async function getState(db: Db, access: Access, now: Date = new Date()) {
+  const pre = await db.setting.findMany({ where: { key: { in: ['studioTimeZone', 'stateHistoryDays'] } } });
+  const preOf = (k: string) => pre.find((x) => x.key === k)?.value;
+  const tz0 =
+    typeof preOf('studioTimeZone') === 'string' ? (preOf('studioTimeZone') as string) : 'Asia/Kolkata';
+  const days = Number(preOf('stateHistoryDays'));
+  const historyDays = Number.isInteger(days) && days >= 90 ? days : DEFAULT_HISTORY_DAYS;
+  // Performance (Phase 4): never load unlimited history. Older bookings stay in the database and in exports.
+  const historyFrom = addDays(studioToday(tz0, now), -historyDays);
   const [settingRows, holidays, resources, clients, projects, allocs, teams, members, meta] =
     await Promise.all([
       db.setting.findMany(),
@@ -23,7 +34,10 @@ export async function getState(db: Db, access: Access, now: Date = new Date()) {
         include: { owners: { orderBy: { position: 'asc' } }, client: true },
         orderBy: { name: 'asc' },
       }),
-      db.allocation.findMany({ orderBy: [{ resourceId: 'asc' }, { seq: 'asc' }] }),
+      db.allocation.findMany({
+        where: { e: { gte: new Date(historyFrom + 'T00:00:00Z') } },
+        orderBy: [{ resourceId: 'asc' }, { seq: 'asc' }],
+      }),
       db.team.findMany({ where: { archivedAt: null }, orderBy: { name: 'asc' } }),
       db.teamMember.findMany({ include: { team: true } }),
       db.meta.findUnique({ where: { key: 'data_version' } }),
@@ -37,6 +51,7 @@ export async function getState(db: Db, access: Access, now: Date = new Date()) {
   settings.holidays = holidays.map((h) => ({
     d: toIso(h.d)!,
     label: h.label,
+    version: h.version,
     ...(h.detected ? { detected: true } : {}),
   }));
   if (!Array.isArray(settings.proficiencyLevels))
@@ -62,6 +77,7 @@ export async function getState(db: Db, access: Access, now: Date = new Date()) {
   return {
     today: studioToday(tz, now),
     dataVersion: meta?.value ?? '0',
+    historyFrom,
     settings,
     settingsVersions,
     resources: resources.map((r) => resourceView(r, (teamsOf.get(r.id) ?? []).sort())),

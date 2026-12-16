@@ -1,5 +1,6 @@
 /**
- * Phase 3 API: planning data, resource master, Skills & levels lists, clients, projects and bookings.
+ * Phase 3–4 API: planning data, resource master, Skills & levels lists, clients, projects, bookings, leave and
+ * national holidays.
  * The middleware checks the coarse permission; the services re-check scope (projects, teams), the historical
  * policy, conflicts and overrides on every call (rule 6). See API.md.
  */
@@ -14,6 +15,12 @@ import {
   ClientCreate,
   ClientUpdate,
   DayStatus,
+  HolidayCreate,
+  HolidayDelete,
+  HolidayUpdate,
+  LeaveCancel,
+  LeaveCreate,
+  LeaveUpdate,
   ListChange,
   ProjectCreate,
   ProjectUpdate,
@@ -27,6 +34,7 @@ import type { Db } from '../db.js';
 import { AppError } from '../errors.js';
 import { ah, requireAuth, requirePermission } from '../auth/middleware.js';
 import * as bookings from '../services/bookings.js';
+import * as holidays from '../services/holidays.js';
 import * as master from '../services/master.js';
 import * as resources from '../services/resources.js';
 import { getState } from '../services/state.js';
@@ -39,14 +47,15 @@ const actor = (req: Request): Actor => ({
   requestId: String(req.id ?? ''),
 });
 
-/** Either permission is enough (used for read-only history views). */
+/** Any one of the permissions is enough to reach the route (the service decides the rest). */
 const anyOf =
-  (...perms: Parameters<typeof requirePermission>) =>
+  (msg: string, ...perms: Parameters<typeof requirePermission>) =>
   (req: Request, _res: Response, next: (e?: unknown) => void) => {
     if (!req.auth) return requireAuth(req, _res, next);
     if (perms.some((p) => req.auth!.access.permissions.has(p))) return next();
-    next(new AppError(403, 'FORBIDDEN', 'You don’t have permission to see this history.'));
+    next(new AppError(403, 'FORBIDDEN', msg));
   };
+const HISTORY_DENIED = 'You don’t have permission to see this history.';
 
 export function planningRouter(deps: { db: Db; now?: () => Date }): Router {
   const { db } = deps;
@@ -54,7 +63,16 @@ export function planningRouter(deps: { db: Db; now?: () => Date }): Router {
   const view = requirePermission('studio.view');
   const editResources = requirePermission('resources.edit');
   const editMaster = requirePermission('clients_projects.edit');
-  const editBookings = requirePermission('bookings.edit');
+  // Client work needs bookings.edit; training/internal/idle within explicit teams needs bookings.edit_team (P-12).
+  const editBookings = anyOf(
+    'You don’t have permission to edit bookings.',
+    'bookings.edit',
+    'bookings.edit_any',
+    'bookings.edit_team',
+  );
+  const editLeave = requirePermission('leave.edit');
+  const editHolidays = requirePermission('holidays.edit');
+  const hdeps = { db, now: deps.now };
   const bdeps = { db, now: deps.now };
   const sendBooking = (res: Response, out: bookings.BookingResult, created = false) =>
     res.status(out.saved && created ? 201 : 200).json(out);
@@ -126,7 +144,7 @@ export function planningRouter(deps: { db: Db; now?: () => Date }): Router {
   );
   r.get(
     '/resources/:id/history',
-    anyOf('resources.edit', 'bookings.edit', 'audit.view'),
+    anyOf(HISTORY_DENIED, 'resources.edit', 'bookings.edit', 'audit.view'),
     ah(async (req, res) =>
       res.json({ entries: await resources.resourceHistory(db, entityId.parse(req.params.id)) }),
     ),
@@ -212,7 +230,7 @@ export function planningRouter(deps: { db: Db; now?: () => Date }): Router {
   );
   r.get(
     '/clients/:id/history',
-    anyOf('clients_projects.edit', 'audit.view'),
+    anyOf(HISTORY_DENIED, 'clients_projects.edit', 'audit.view'),
     ah(async (req, res) =>
       res.json({ entries: await master.entityHistory(db, 'client', entityId.parse(req.params.id)) }),
     ),
@@ -260,7 +278,7 @@ export function planningRouter(deps: { db: Db; now?: () => Date }): Router {
     );
   r.get(
     '/projects/:id/history',
-    anyOf('clients_projects.edit', 'audit.view'),
+    anyOf(HISTORY_DENIED, 'clients_projects.edit', 'audit.view'),
     ah(async (req, res) =>
       res.json({ entries: await master.entityHistory(db, 'project', entityId.parse(req.params.id)) }),
     ),
@@ -330,6 +348,90 @@ export function planningRouter(deps: { db: Db; now?: () => Date }): Router {
           actor(req),
           entityId.parse(req.params.id),
           BookingMap.parse(req.body),
+        ),
+      ),
+    ),
+  );
+
+  // ---- leave (Phase 4): sits on top of bookings, never removes them
+  r.post(
+    '/leave',
+    editLeave,
+    ah(async (req, res) =>
+      sendBooking(res, await bookings.createLeave(bdeps, actor(req), LeaveCreate.parse(req.body)), true),
+    ),
+  );
+  r.patch(
+    '/leave/:id',
+    editLeave,
+    ah(async (req, res) =>
+      sendBooking(
+        res,
+        await bookings.updateLeave(
+          bdeps,
+          actor(req),
+          entityId.parse(req.params.id),
+          LeaveUpdate.parse(req.body),
+        ),
+      ),
+    ),
+  );
+  r.post(
+    '/leave/:id/cancel',
+    editLeave,
+    ah(async (req, res) =>
+      sendBooking(
+        res,
+        await bookings.cancelLeave(
+          bdeps,
+          actor(req),
+          entityId.parse(req.params.id),
+          LeaveCancel.parse(req.body),
+        ),
+      ),
+    ),
+  );
+
+  // ---- national holidays (Phase 4)
+  const isoParam = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+  r.get(
+    '/holidays',
+    view,
+    ah(async (_req, res) => res.json({ holidays: await holidays.listHolidays(db) })),
+  );
+  r.post(
+    '/holidays',
+    editHolidays,
+    ah(async (req, res) =>
+      res
+        .status(201)
+        .json({ holiday: await holidays.createHoliday(hdeps, actor(req), HolidayCreate.parse(req.body)) }),
+    ),
+  );
+  r.patch(
+    '/holidays/:d',
+    editHolidays,
+    ah(async (req, res) =>
+      res.json({
+        holiday: await holidays.updateHoliday(
+          hdeps,
+          actor(req),
+          isoParam.parse(req.params.d),
+          HolidayUpdate.parse(req.body),
+        ),
+      }),
+    ),
+  );
+  r.post(
+    '/holidays/:d/delete',
+    editHolidays,
+    ah(async (req, res) =>
+      res.json(
+        await holidays.deleteHoliday(
+          hdeps,
+          actor(req),
+          isoParam.parse(req.params.d),
+          HolidayDelete.parse(req.body),
         ),
       ),
     ),

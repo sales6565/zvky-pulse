@@ -181,13 +181,18 @@ export function assess(i: AssessInput): BookingPlan {
 
     // Permission on every booking that is removed or changed, and on every new or changed booking.
     for (const r of [...changed, ...added.filter((x) => x.t !== 'leave')]) {
-      const d = canEditBooking(i.subject, { projectId: r.p ?? null, resourceTeams: c.person.teams });
+      const d = canEditBooking(i.subject, {
+        projectId: r.p ?? null,
+        kind: r.t,
+        resourceTeams: c.person.teams,
+      });
       if (!d.allowed) throw new AppError(403, 'FORBIDDEN', `${c.person.name}: ${d.reason}`);
     }
     // Keeping a clashing booking is an override (X7 / B-21).
     if (c.conflicts.length && i.mode === 'double') {
       const d = canOverrideConflict(i.subject, {
         projectId: c.proposal?.p ?? null,
+        kind: c.proposal?.t,
         resourceTeams: c.person.teams,
       });
       if (!d.allowed) throw new AppError(403, 'OVERRIDE_FORBIDDEN', d.reason);
@@ -204,15 +209,20 @@ export function assess(i: AssessInput): BookingPlan {
     .filter((c) => c.conflicts.length && !c.skipped)
     .every(
       (c) =>
-        canOverrideConflict(i.subject, { projectId: c.proposal?.p ?? null, resourceTeams: c.person.teams })
-          .allowed,
+        canOverrideConflict(i.subject, {
+          projectId: c.proposal?.p ?? null,
+          kind: c.proposal?.t,
+          resourceTeams: c.person.teams,
+        }).allowed,
     );
   // "Replace" needs edit rights on every clashing booking (X1).
   const mayReplace = i.changes.every(
     (c) =>
       !!c.skipped ||
       c.conflicts.every(
-        (r) => canEditBooking(i.subject, { projectId: r.p ?? null, resourceTeams: c.person.teams }).allowed,
+        (r) =>
+          canEditBooking(i.subject, { projectId: r.p ?? null, kind: r.t, resourceTeams: c.person.teams })
+            .allowed,
       ),
   );
   const modes: ConflictMode[] = [];
