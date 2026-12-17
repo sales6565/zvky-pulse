@@ -15,6 +15,7 @@ import { activeRes, depts, idleData, plural, type Calc, type IdlePeriodKey } fro
 import { useViewState } from '../../lib/viewState';
 import { useBookingRules } from './AllocateDrawer';
 import { usePlanning } from './actions';
+import { MisActions } from '../mis/MisExportModal';
 
 export function ReportsPage() {
   const { calc: c, error, reload } = useStudio();
@@ -60,6 +61,9 @@ export function ReportsPage() {
             <h1>Executive report</h1>
             <div className="sub">{fmt(c.date, { wd: 1, y: 1 })}</div>
           </div>
+          <div className="acts">
+            <MisActions />
+          </div>
         </div>
         {tabs}
         <div className="sec lock" data-testid="exec-locked">
@@ -85,6 +89,9 @@ export function ReportsPage() {
             Who is idle, who was, and who is about to be. Weekends, holidays and leave are never counted as
             idle.
           </div>
+        </div>
+        <div className="acts">
+          <MisActions />
         </div>
       </div>
       {tabs}

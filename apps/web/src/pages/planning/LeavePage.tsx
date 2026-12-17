@@ -12,6 +12,7 @@ import { ErrorBlock, LoadingBlock } from '../../components/planning';
 import { Timeline } from '../../components/schedule';
 import { Icon } from '../../icons';
 import { useStudio } from '../../data/studio';
+import { LeaveImportButton } from '../mis/LeaveImportModal';
 import { allLeave, depts, leaveRange, plural, workDaysBetween, type LeaveRangeKey } from '../../lib/calc';
 import { useViewState } from '../../lib/viewState';
 import { usePlanning } from './actions';
@@ -54,6 +55,7 @@ export function LeavePage() {
           </div>
         </div>
         <div className="acts">
+          <LeaveImportButton />
           {canHol && (
             <button className="btn" onClick={() => pl.holiday()}>
               <Icon name="plus" /> Holiday

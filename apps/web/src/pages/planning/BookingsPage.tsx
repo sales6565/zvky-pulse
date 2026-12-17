@@ -47,6 +47,7 @@ import {
 } from '../../lib/calc';
 import { useViewState } from '../../lib/viewState';
 import { usePlanning } from './actions';
+import { MisExportButton } from '../mis/MisExportModal';
 
 const VIEWS: [BkView, string][] = [
   ['day', 'Day'],
@@ -119,9 +120,7 @@ export function BookingsPage() {
           <div className="sub">{sub}</div>
         </div>
         <div className="acts">
-          <button className="btn" disabled title="MIS export arrives in Phase 5">
-            <Icon name="dl" /> Export for MIS
-          </button>
+          <MisExportButton />
           {canBook && (
             <button className="btn pri" onClick={() => pl.allocate()}>
               <Icon name="plus" /> Allocate

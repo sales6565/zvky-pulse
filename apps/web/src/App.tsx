@@ -31,6 +31,8 @@ import { ListsPage } from './pages/planning/ListsPage';
 import { ClientPage, ProjectPage, ProjectsPage } from './pages/planning/ProjectsPage';
 import { ResourcePage } from './pages/planning/ResourcePage';
 import { ResourcesPage } from './pages/planning/ResourcesPage';
+import { ChangesPage } from './pages/mis/ChangesPage';
+import { ImportPage } from './pages/mis/ImportPage';
 
 /** Signed-in layout: header, permission-aware nav and the page. Anyone else is sent to the right gate screen. */
 function Protected() {
@@ -80,6 +82,8 @@ const PAGE_NAME: Record<string, string> = {
   reports: 'Reports',
   tutorials: 'Tutorials',
   lists: 'Skills & levels',
+  import: 'MIS import',
+  changes: 'What changed',
   admin: 'Administration',
 };
 
@@ -131,6 +135,12 @@ const BUILT: Record<string, () => ReactNode> = {
 function Need({ perm, children }: { perm: Permission | null | undefined; children: ReactNode }) {
   const { can } = useAuth();
   return !perm || can(perm) ? <>{children}</> : <ForbiddenPage />;
+}
+
+/** Like Need, for pages several permissions open (UX only; each API checks its own permission). */
+function NeedAny({ perms, children }: { perms: Permission[]; children: ReactNode }) {
+  const { can } = useAuth();
+  return perms.some((p) => can(p)) ? <>{children}</> : <ForbiddenPage />;
 }
 
 /** Gate pages for people who are already signed in send them on to the app. */
@@ -186,6 +196,22 @@ export function App() {
           ).map(([path, el]) => (
             <Route key={path} path={path} element={<Need perm="studio.view">{el}</Need>} />
           ))}
+          <Route
+            path="import"
+            element={
+              <NeedAny perms={['mis.import', 'mis.reconcile']}>
+                <ImportPage />
+              </NeedAny>
+            }
+          />
+          <Route
+            path="changes"
+            element={
+              <NeedAny perms={['reports.view', 'mis.reconcile', 'mis.import']}>
+                <ChangesPage />
+              </NeedAny>
+            }
+          />
           <Route
             path="admin/users"
             element={

@@ -16,4 +16,6 @@ export const NAV: ReadonlyArray<{ key: string; label: string; icon: IconName }> 
 export const NAV_OF: Record<string, string> = {
   lists: 'resources',
   clients: 'projects',
+  import: 'reports',
+  changes: 'reports',
 };

@@ -2,8 +2,8 @@
  * Phase 5 integration tests: MIS import (preview → apply), stale previews, once-only apply, permissions, past-date
  * policy, workbook safety, MIS export, learned MIS format, snapshots / What changed and the leave-tracker import.
  * Real MariaDB test database (TEST_DATABASE_URL), mock identity provider, synthetic workbooks only.
- * The planning tables are emptied first: an MIS import plans against the whole studio, so other suites' fixtures
- * must not take part. Clock: 2027-03-01 08:30 in the studio time zone (the synthetic planner starts that Monday).
+ * The planning tables are backed up, emptied for each test (an MIS import plans against the whole studio) and
+ * restored afterwards, so the seed data the browser tests use is unchanged. Clock: 2027-03-01 08:30 in the studio time zone (the synthetic planner starts that Monday).
  */
 import ExcelJS from 'exceljs';
 import request from 'supertest';
@@ -19,34 +19,15 @@ import {
   resetAuthTables,
   startIdp,
 } from './support/auth-harness.js';
+import { backupPlanning, restorePlanning, wipePlanning } from './support/planning-tables.js';
 
 const TEST_DB = process.env.TEST_DATABASE_URL;
 const NOW = new Date('2027-03-01T03:00:00Z');
 const LATER = new Date('2027-03-20T06:00:00Z');
 
-async function wipePlanning(db: Db) {
-  await db.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
-  try {
-    for (const t of [
-      'allocations',
-      'team_members',
-      'resource_emp_ids',
-      'user_project_scopes',
-      'user_team_scopes',
-      'project_owners',
-      'projects',
-      'clients',
-      'snapshots',
-      'imports',
-      'holidays',
-    ])
-      await db.$executeRawUnsafe(`DELETE FROM \`${t}\``);
-    await db.$executeRawUnsafe('UPDATE users SET resource_id = NULL');
-    await db.$executeRawUnsafe('DELETE FROM resources');
-  } finally {
-    await db.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1');
-  }
-  await db.setting.deleteMany({ where: { key: { in: ['misFormat', 'removedHolidays'] } } });
+/** Empty studio with the settings the tests rely on (the seed data is restored after the file). */
+async function emptyStudio(db: Db) {
+  await wipePlanning(db);
   for (const [key, value] of [
     ['bookingHistoryPolicy', { lockPast: true }],
     ['studioTimeZone', 'Asia/Kolkata'],
@@ -91,15 +72,16 @@ describe.skipIf(!TEST_DB)('Phase 5: MIS import, export and reconciliation (Maria
     app = makeApp(db, idp.issuer, {}, { now: () => NOW }).app;
     appLater = makeApp(db, idp.issuer, {}, { now: () => LATER }).app;
     syn = await generateSyntheticMis({ seed: 4242, people: 24 });
+    await backupPlanning(db);
   });
   afterAll(async () => {
-    await wipePlanning(db);
+    if (db) await restorePlanning(db);
     await idp?.close();
     await db?.$disconnect();
   });
   beforeEach(async () => {
     await resetAuthTables(db);
-    await wipePlanning(db);
+    await emptyStudio(db);
     S.admin = (await login(app, { email: BOOTSTRAP[0]!, name: 'First Admin' })).sid!;
     for (const [k, role] of [
       ['mis', 'mis'],

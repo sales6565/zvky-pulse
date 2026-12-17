@@ -36,35 +36,15 @@ import {
   resetAuthTables,
   startIdp,
 } from '../../apps/server/test/support/auth-harness.js';
+import {
+  backupPlanning,
+  restorePlanning,
+  wipePlanning,
+} from '../../apps/server/test/support/planning-tables.js';
 
 const TEST_DB = process.env.TEST_DATABASE_URL;
 const TODAY = '2026-12-14';
 const NOW = new Date('2026-12-08T04:00:00Z'); // the import itself happens on 8 Dec (studio time 09:30)
-
-async function wipePlanning(db: Db) {
-  await db.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
-  try {
-    for (const t of [
-      'allocations',
-      'team_members',
-      'resource_emp_ids',
-      'user_project_scopes',
-      'user_team_scopes',
-      'project_owners',
-      'projects',
-      'clients',
-      'snapshots',
-      'imports',
-      'holidays',
-    ])
-      await db.$executeRawUnsafe(`DELETE FROM \`${t}\``);
-    await db.$executeRawUnsafe('UPDATE users SET resource_id = NULL');
-    await db.$executeRawUnsafe('DELETE FROM resources');
-  } finally {
-    await db.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1');
-  }
-  await db.setting.deleteMany({ where: { key: { in: ['misFormat', 'removedHolidays'] } } });
-}
 
 const file = (p: string) => ({ name: path.basename(p), data: fs.readFileSync(p).toString('base64') });
 
@@ -81,12 +61,14 @@ describe.skipIf(!handoffAvailable() || !TEST_DB)(
       idp = await startIdp();
       app = makeApp(db, idp.issuer, {}, { now: () => NOW }).app;
       await resetAuthTables(db);
+      await backupPlanning(db);
       await wipePlanning(db);
       sid = (await login(app, { email: BOOTSTRAP[0]!, name: 'First Admin' })).sid!;
     });
     afterAll(async () => {
       if (db) {
-        await wipePlanning(db); // real data never stays in the test database
+        // Real data never stays in the test database: the synthetic tables come back.
+        await restorePlanning(db);
         await resetAuthTables(db);
       }
       await idp?.close();
