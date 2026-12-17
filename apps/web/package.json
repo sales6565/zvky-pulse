@@ -12,6 +12,7 @@
     "@fontsource/chakra-petch": "5.3.1",
     "@fontsource/outfit": "5.3.1",
     "@fontsource/schibsted-grotesk": "5.3.1",
+    "@pulse/calc": "0.1.0",
     "@pulse/core": "0.1.0",
     "@pulse/shared": "0.1.0",
     "react": "19.3.1",

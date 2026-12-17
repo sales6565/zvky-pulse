@@ -190,3 +190,4 @@ export async function readWorkbook(
 export * from './zip-guard.js';
 export * from './mis-write.js';
 export * from './mis-format.js';
+export * from './table-write.js';

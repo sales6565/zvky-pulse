@@ -12,6 +12,7 @@
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@pulse/calc": "0.1.0",
     "@pulse/core": "0.1.0",
     "@pulse/shared": "0.1.0",
     "@pulse/xlsx": "0.1.0",

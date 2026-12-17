@@ -1,5 +1,5 @@
 /**
- * Phase 4 screen calculations (apps/web/src/lib/calc.ts) on a small synthetic studio. CI-safe: no real data.
+ * Phase 4 screen calculations (packages/calc, re-exported by apps/web/src/lib/calc.ts) on a small synthetic studio. CI-safe: no real data.
  * Checks that the dashboard figures, the booking-grid filters and the load figures are all derived from the one
  * engine matrix and agree with each other, and the date rules: weekends and holidays, joining and exit dates,
  * leave on top of bookings, explicit idle.
@@ -20,7 +20,7 @@ import {
   weekStart,
   workDaysBetween,
   type BkFilter,
-} from '../../apps/web/src/lib/calc.js';
+} from '@pulse/calc';
 import type { StudioState } from '../../apps/web/src/data/studio.js';
 
 const HOL = '2027-03-03'; // Wed

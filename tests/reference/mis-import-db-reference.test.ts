@@ -17,14 +17,7 @@ import * as C from '@pulse/core';
 import { readWorkbook, XLSX } from '@pulse/xlsx';
 import request from 'supertest';
 import { HANDOFF_DIR, handoffAvailable, readJson, samplePair } from '../support/handoff.js';
-import {
-  crewLoad,
-  dashboardFigures,
-  horizonOf,
-  makeCalc,
-  ownerLoad,
-  weeksEnd,
-} from '../../apps/web/src/lib/calc.js';
+import { crewLoad, dashboardFigures, horizonOf, makeCalc, ownerLoad, weeksEnd } from '@pulse/calc';
 import type { StudioState } from '../../apps/web/src/data/studio.js';
 import type { Db } from '../../apps/server/src/db.js';
 import {

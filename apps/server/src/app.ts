@@ -26,6 +26,7 @@ import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
 import { planningRouter } from './routes/planning.js';
 import { misRouter, UPLOAD_PATHS } from './routes/mis.js';
+import { reportsRouter } from './routes/reports.js';
 
 export interface AppDeps {
   config: Config;
@@ -113,6 +114,7 @@ export function createApp({
     app.use('/api', meRouter({ db, keys, idleMinutes: config.SESSION_IDLE_TIMEOUT_MINUTES }));
     app.use('/api', adminRouter({ db }));
     app.use('/api', planningRouter({ db, now }));
+    app.use('/api', reportsRouter({ db, now }));
     app.use(
       '/api',
       misRouter({

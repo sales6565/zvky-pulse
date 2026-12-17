@@ -6,6 +6,7 @@ const alias = {
   '@pulse/core': r('./packages/core/src/index.ts'),
   '@pulse/xlsx': r('./packages/xlsx/src/index.ts'),
   '@pulse/shared': r('./packages/shared/src/index.ts'),
+  '@pulse/calc': r('./packages/calc/src/index.ts'),
 };
 
 export default defineConfig({

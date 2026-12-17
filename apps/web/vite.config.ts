@@ -12,6 +12,7 @@ export default defineConfig({
     alias: {
       '@pulse/core': src('../../packages/core/src/index.ts'),
       '@pulse/shared': src('../../packages/shared/src/index.ts'),
+      '@pulse/calc': src('../../packages/calc/src/index.ts'),
     },
   },
   server: {

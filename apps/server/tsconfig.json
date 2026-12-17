@@ -5,6 +5,7 @@
   "references": [
     { "path": "../../packages/core" },
     { "path": "../../packages/shared" },
+    { "path": "../../packages/calc" },
     { "path": "../../packages/xlsx" }
   ]
 }

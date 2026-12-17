@@ -2,7 +2,8 @@
  * Reports (prototype VIEWS.reports). Idle analysis (X5): every signed-in user with `idle.view` (all roles by
  * default) sees it read-only — who is idle, who was, who is about to be. It shows work data only (names,
  * department, skill, level, dates); no contact or HR details. Allocation shortcuts appear only for people the
- * user may book. The executive report is Phase 6: its tab stays, locked unless the user has executive access.
+ * user may book. The executive report (Phase 6) opens only for people on its access list; the server refuses
+ * its data to everyone else (pages/reports/ExecutiveReport.tsx).
  */
 import { useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -16,6 +17,7 @@ import { useViewState } from '../../lib/viewState';
 import { useBookingRules } from './AllocateDrawer';
 import { usePlanning } from './actions';
 import { MisActions } from '../mis/MisExportModal';
+import { ExecutiveReport } from '../reports/ExecutiveReport';
 
 export function ReportsPage() {
   const { calc: c, error, reload } = useStudio();
@@ -66,17 +68,20 @@ export function ReportsPage() {
           </div>
         </div>
         {tabs}
-        <div className="sec lock" data-testid="exec-locked">
-          <div className="lock-ic">
-            <Icon name="lock" size={28} />
+        {exec ? (
+          <ExecutiveReport date={c.date} />
+        ) : (
+          <div className="sec lock" data-testid="exec-locked">
+            <div className="lock-ic">
+              <Icon name="lock" size={28} />
+            </div>
+            <h2>The executive report is restricted</h2>
+            <p className="muted">
+              Only people on its access list can open it. A Super Administrator who manages executive access
+              can add you.
+            </p>
           </div>
-          <h2>{exec ? 'The executive report arrives in Phase 6' : 'The executive report is restricted'}</h2>
-          <p className="muted">
-            {exec
-              ? 'You have executive report access. The report, its Excel and PDF exports come with Phase 6.'
-              : 'Only people on its access list can open it. A Super Administrator who manages executive access can add you.'}
-          </p>
-        </div>
+        )}
       </>
     );
   return (

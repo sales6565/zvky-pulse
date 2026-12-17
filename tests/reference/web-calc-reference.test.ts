@@ -1,6 +1,6 @@
 /**
  * PRIVATE reference test (local only — skipped without the handoff package): the Phase 4 screen calculations
- * (apps/web/src/lib/calc.ts, used by the dashboard, studio load, bookings and idle analysis) reproduce the
+ * (packages/calc, re-exported by apps/web/src/lib/calc.ts, used by the dashboard, studio load, bookings and idle analysis) reproduce the
  * approved 8 Dec 2026 baseline on the real MIS pair, with the same reference date (Mon 14 Dec 2026) and the
  * same "next 4 weeks" period. Figures are compared with expected-2026-12-08.json, never edited to pass.
  */
@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 import * as C from '@pulse/core';
 import { readWorkbook, XLSX } from '@pulse/xlsx';
 import { HANDOFF_DIR, handoffAvailable, readJson, samplePair } from '../support/handoff.js';
-import { crewLoad, dashboardFigures, makeCalc, ownerLoad, weeksEnd } from '../../apps/web/src/lib/calc.js';
-import type { StudioState } from '../../apps/web/src/data/studio.js';
+import { crewLoad, dashboardFigures, executiveReport, makeCalc, ownerLoad, weeksEnd } from '@pulse/calc';
+import type { StudioState } from '@pulse/calc';
 
 const TODAY = '2026-12-14';
 
@@ -86,5 +86,21 @@ describe.skipIf(!handoffAvailable())('Phase 4 screen calculations on the referen
     const count = (isP: boolean) => Object.fromEntries(ownerLoad(c, isP).rows.map((r) => [r.n, r.ps.length]));
     expect(count(true)).toEqual(expected.producerProjectCounts);
     expect(count(false)).toEqual(expected.leadProjectCounts);
+
+    // Phase 6: the executive report (same module, same matrix) reproduces the same baseline.
+    const ex = executiveReport(c, 6);
+    expect(ex.status.total).toBe(t.total - t.notJoined);
+    expect(ex.status.booked).toBe(t.booked + t.internal);
+    expect([ex.status.idle, ex.status.leave, ex.status.training]).toEqual([t.idle, t.leave, t.training]);
+    expect(ex.projects.active).toBe(expected.counts.activeProjects);
+    expect(Object.fromEntries(ex.producers.map((x) => [x.name, x.projects]))).toEqual(
+      Object.fromEntries(
+        Object.entries(expected.producerProjectCounts as Record<string, number>).filter(([, v]) => v > 0),
+      ),
+    );
+    const ex4 = executiveReport(c, 4);
+    // Over "next 4 weeks" from the reference Monday the averages equal the dashboard's (period starts on the date).
+    expect(ex4.utilisation.artists).toBe(expected.load.artists.averageLoadPct);
+    expect(ex4.utilisation.animators).toBe(expected.load.animators.averageLoadPct);
   });
 });

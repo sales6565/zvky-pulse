@@ -13,7 +13,8 @@
     "types": ["vite/client"],
     "paths": {
       "@pulse/core": ["../../packages/core/src/index.ts"],
-      "@pulse/shared": ["../../packages/shared/src/index.ts"]
+      "@pulse/shared": ["../../packages/shared/src/index.ts"],
+      "@pulse/calc": ["../../packages/calc/src/index.ts"]
     }
   },
   "include": ["src", "vite.config.ts"]
