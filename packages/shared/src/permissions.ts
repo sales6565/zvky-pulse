@@ -318,7 +318,7 @@ export const MIN_REASON_LENGTH = 10;
  * Guard for user administration. Super Administrators may do anything (subject to the last-administrator rule,
  * enforced in the service). A delegated user manager (users.manage without the admin role) may not touch
  * administrators, create administrators, change their own access, grant anything they do not hold themselves,
- * delegate user management, or change executive-report access.
+ * delegate user management, or change executive-report access. Nobody changes their own executive-report access.
  */
 export interface UserChange {
   targetRole: Role;
@@ -328,6 +328,10 @@ export interface UserChange {
   executiveAccess?: boolean;
 }
 export function canManageUser(actor: Subject, change: UserChange): Decision {
+  // The executive report access list is separate from the admin role: nobody grants or removes their own access,
+  // so the role alone never opens the report (owner, Phase 6).
+  if (change.executiveAccess !== undefined && change.targetIsSelf)
+    return deny('You can’t change your own executive report access. Ask another Super Administrator.');
   if (actor.role === 'admin') return allow;
   const perms = effectivePermissions(actor);
   if (!perms.has('users.manage')) return deny('You don’t have permission to manage users.');

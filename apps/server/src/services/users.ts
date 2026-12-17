@@ -485,7 +485,11 @@ export async function setExecutiveAccess(
 ): Promise<AdminUserDetail> {
   return db.$transaction(async (tx) => {
     const u = await lockUser(tx, id);
-    guard(actor, u, { targetRole: u.role, targetIsSelf: false, executiveAccess: input.access });
+    guard(actor, u, {
+      targetRole: u.role,
+      targetIsSelf: u.id === actor.user.id,
+      executiveAccess: input.access,
+    });
     if (u.version !== input.version) throw conflict(u.version);
     const current = await tx.reportAccess.findUnique({ where: { userId: id } });
     if (!!current === input.access) return getUserDetail(tx, id);

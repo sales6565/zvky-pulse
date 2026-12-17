@@ -129,6 +129,17 @@ describe('user-management guard', () => {
         .allowed,
     ).toBe(true);
   });
+  it('nobody, an administrator included, changes their own executive report access', () => {
+    for (const executiveAccess of [true, false])
+      expect(
+        canManageUser({ role: 'admin' }, { targetRole: 'admin', targetIsSelf: true, executiveAccess })
+          .allowed,
+      ).toBe(false);
+    expect(
+      canManageUser({ role: 'admin' }, { targetRole: 'admin', targetIsSelf: false, executiveAccess: true })
+        .allowed,
+    ).toBe(true);
+  });
   it('users without users.manage are refused', () => {
     expect(canManageUser({ role: 'producer' }, { targetRole: 'viewer', targetIsSelf: false }).allowed).toBe(
       false,

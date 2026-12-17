@@ -132,6 +132,14 @@ describe.skipIf(!TEST_DB)('Phase 6: executive report', () => {
       access: true,
     });
     expect(self.status).toBe(403);
+    // A Super Administrator cannot grant themselves access either (the role alone never opens the report).
+    const a2 = (await call(app, owner, 'get', `/api/admin/users/${admin2.id}`)).body.user;
+    const selfAdmin = await call(app, admin2.sid, 'put', `/api/admin/users/${admin2.id}/executive-access`, {
+      version: a2.version,
+      access: true,
+    });
+    expect(selfAdmin.status).toBe(403);
+    expect((await call(app, admin2.sid, 'get', '/api/reports/executive')).status).toBe(403);
   });
 
   it('applies grants and revocations on the very next request, and audits the change', async () => {
