@@ -25,6 +25,7 @@ import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
 import { meRouter } from './routes/me.js';
 import { planningRouter } from './routes/planning.js';
+import { misRouter, UPLOAD_PATHS } from './routes/mis.js';
 
 export interface AppDeps {
   config: Config;
@@ -93,7 +94,13 @@ export function createApp({
     }),
   );
 
-  app.use('/api', express.json({ limit: '1mb', strict: true }));
+  // MIS upload routes parse their (larger) bodies themselves, after sign-in, CSRF and the permission check.
+  const json1mb = express.json({ limit: '1mb', strict: true });
+  app.use('/api', (req, res, next) =>
+    req.method === 'POST' && UPLOAD_PATHS.has(req.originalUrl.split('?')[0]!)
+      ? next()
+      : json1mb(req, res, next),
+  );
   app.use('/api', healthRouter({ db, startedAt }));
 
   if (db) {
@@ -106,6 +113,20 @@ export function createApp({
     app.use('/api', meRouter({ db, keys, idleMinutes: config.SESSION_IDLE_TIMEOUT_MINUTES }));
     app.use('/api', adminRouter({ db }));
     app.use('/api', planningRouter({ db, now }));
+    app.use(
+      '/api',
+      misRouter({
+        db,
+        now,
+        maxUploadMb: config.MIS_UPLOAD_MAX_MB,
+        limits: {
+          maxBytes: config.MIS_UPLOAD_MAX_MB * 1048576,
+          maxUncompressedBytes: config.MIS_UNCOMPRESSED_MAX_MB * 1048576,
+          maxEntries: config.MIS_MAX_ZIP_ENTRIES,
+          maxCells: config.MIS_MAX_CELLS,
+        },
+      }),
+    );
   } else {
     app.use(
       [
@@ -118,6 +139,7 @@ export function createApp({
         '/api/clients',
         '/api/projects',
         '/api/bookings',
+        '/api/mis',
       ],
       (_req, _res, next) => next(new AppError(503, 'DB_UNAVAILABLE', 'The database is not available.')),
     );
