@@ -181,6 +181,8 @@ const ENDPOINTS: [Method, string, Rule, string][] = [
     'access list, or admin (to manage it)',
   ],
 ];
+/** Routes that act only on the caller's own account and end its sessions: tested separately per role. */
+const SELF_ONLY: [Method, string][] = [['post', '/api/me/sessions/revoke']];
 const ROLES: Role[] = ['admin', 'manager', 'producer', 'lead', 'mis', 'viewer'];
 
 describe.skipIf(!TEST_DB)('Phase 7: API authorisation matrix', () => {
@@ -236,6 +238,59 @@ describe.skipIf(!TEST_DB)('Phase 7: API authorisation matrix', () => {
     },
     120_000,
   );
+
+  it('every API route in the source is in this matrix (a new route must be added here)', () => {
+    // Health (public) and the sign-in flow (auth.ts) are tested in their own suites; "sign out everywhere"
+    // (SELF_ONLY) revokes the caller's own sessions, so it has its own test below instead of a matrix row.
+    const dir = new URL('../src/routes/', import.meta.url);
+    const missing: string[] = [];
+    for (const f of fs
+      .readdirSync(dir)
+      .filter((n) => n.endsWith('.ts') && !['health.ts', 'auth.ts'].includes(n))) {
+      const src = fs.readFileSync(new URL(f, dir), 'utf8');
+      for (const m of src.matchAll(/r\.(get|post|put|patch|delete)\(\s*['`]([^'`]+)['`]/g)) {
+        const [, method, path] = m;
+        const rx = new RegExp(
+          '^/api' + path!.replace(/\$\{[^}]+\}|:[A-Za-z]+/g, '[^/?]+').replace(/\//g, '\\/') + '(\\?.*)?$',
+        );
+        if (SELF_ONLY.some(([sm, sp]) => sm === method && rx.test(sp))) continue;
+        if (!ENDPOINTS.some(([em, ep]) => em === method && rx.test(ep)))
+          missing.push(`${method} /api${path} (${f})`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it.each(ROLES.map((r) => [r] as const))(
+    'role %s can sign out everywhere: only its own sessions end, and CSRF/sign-in are still required',
+    async (role) => {
+      const admin = sids.get('admin')!;
+      const email = `selfonly.${role}@example.test`;
+      expect(
+        (await call(app, admin, 'post', '/api/admin/users', { email, name: `Self ${role}`, role })).status,
+      ).toBe(201);
+      const a = (await login(app, { email, name: `Self ${role}` })).sid!;
+      const b = (await login(app, { email, name: `Self ${role}` })).sid!;
+      // Without a CSRF token the request is refused and nothing ends.
+      const noCsrf = await request(app)
+        .post('/api/me/sessions/revoke')
+        .set('Origin', 'http://pulse.test')
+        .set('Cookie', `pulse_sid=${a}`);
+      expect(noCsrf.status).toBe(403);
+      expect((await call(app, b, 'get', '/api/me')).status).toBe(200);
+      // Signed in: both of this user's sessions end; other users (the admin) are untouched.
+      expect((await call(app, a, 'post', '/api/me/sessions/revoke', {})).status).toBe(204);
+      expect((await call(app, a, 'get', '/api/me')).status).toBe(401);
+      expect((await call(app, b, 'get', '/api/me')).status).toBe(401);
+      expect((await call(app, admin, 'get', '/api/me')).status).toBe(200);
+    },
+    60_000,
+  );
+
+  it('a signed-out caller cannot sign anyone out everywhere', async () => {
+    const r = await request(app).post('/api/me/sessions/revoke').set('Origin', 'http://pulse.test').send({});
+    expect([401, 403]).toContain(r.status);
+  });
 
   it('a signed-out caller is refused everywhere except health', async () => {
     const wrong: string[] = [];
@@ -330,7 +385,7 @@ describe.skipIf(!TEST_DB)('Phase 7: API authorisation matrix', () => {
       '',
       'Not in the table: `GET /api/health`, `GET /api/health/ready` (public, no detail), `GET /api/auth/login`,',
       '`GET /api/auth/callback` (sign-in flow, rate-limited), `POST /api/auth/logout` and `POST /api/me/sessions/revoke`',
-      '(own session only; covered by the auth suite).',
+      "(own sessions only; tested per role in this suite: ends only the caller's sessions, needs CSRF and sign-in).",
       '',
     ];
     fs.writeFileSync(out, lines.join('\n'));

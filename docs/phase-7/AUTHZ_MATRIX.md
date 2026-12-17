@@ -80,4 +80,4 @@ are enforced inside the services and tested in the planning, MIS and reports sui
 
 Not in the table: `GET /api/health`, `GET /api/health/ready` (public, no detail), `GET /api/auth/login`,
 `GET /api/auth/callback` (sign-in flow, rate-limited), `POST /api/auth/logout` and `POST /api/me/sessions/revoke`
-(own session only; covered by the auth suite).
+(own sessions only; tested per role in this suite: ends only the caller's sessions, needs CSRF and sign-in).
