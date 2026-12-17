@@ -61,7 +61,7 @@ describe('@pulse/xlsx reader', () => {
   });
 
   it('rejects non-xlsx input and oversized files before parsing', async () => {
-    await expect(readWorkbook(new TextEncoder().encode('not a zip'))).rejects.toThrow(/Not an .xlsx/);
+    await expect(readWorkbook(new TextEncoder().encode('not a zip'))).rejects.toThrow(/not an .xlsx/i);
     const buf = await book((ws) => {
       ws.getCell('A1').value = 1;
     });

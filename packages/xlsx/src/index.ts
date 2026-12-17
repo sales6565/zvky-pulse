@@ -15,6 +15,13 @@
  */
 import ExcelJS from 'exceljs';
 import type { CellAddress, CellLike, SheetLike, WorkBookLike, XlsxLike } from '@pulse/core';
+import {
+  DEFAULT_ZIP_LIMITS,
+  inspectZip,
+  WorkbookRejected,
+  type ZipLimits,
+  type ZipReport,
+} from './zip-guard.js';
 
 const MS_PER_DAY = 86400000;
 const EXCEL_EPOCH_OFFSET = 25569; // days between 1899-12-30 and 1970-01-01
@@ -120,35 +127,66 @@ export const XLSX: XlsxLike = {
 export interface ReadOptions {
   /** Refuse files larger than this many bytes (checked before parsing). */
   maxBytes?: number;
+  /** Archive limits (zip bomb protection). Defaults: DEFAULT_ZIP_LIMITS. */
+  zip?: Partial<ZipLimits>;
+  /** Refuse workbooks with more non-empty cells than this (all sheets). Default 2,000,000. */
+  maxCells?: number;
 }
 
-/** Parse an .xlsx file held in memory. Nothing is written to disk. */
+export interface ReadResult {
+  wb: WorkBookLike;
+  /** The ExcelJS workbook (styles, conditional formats) for format learning. */
+  raw: ExcelJS.Workbook;
+  report: ZipReport;
+}
+
+/**
+ * Parse an .xlsx file held in memory, after the archive safety checks (zip-guard). Nothing is written to disk;
+ * formulas are never evaluated (cached results only); external links are never followed.
+ */
+export async function readWorkbookFull(
+  data: Uint8Array | ArrayBuffer,
+  opts: ReadOptions = {},
+): Promise<ReadResult> {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  const limits: ZipLimits = { ...DEFAULT_ZIP_LIMITS, ...(opts.zip ?? {}) };
+  if (opts.maxBytes != null) limits.maxBytes = opts.maxBytes;
+  const report = inspectZip(bytes, limits);
+  const wb = new ExcelJS.Workbook();
+  try {
+    await wb.xlsx.load(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+    );
+  } catch {
+    throw new WorkbookRejected(
+      'The workbook could not be read. Open it in Excel, save it as .xlsx and try again.',
+    );
+  }
+  const maxCells = opts.maxCells ?? 2_000_000;
+  const out: WorkBookLike = { SheetNames: [], Sheets: {} };
+  let cells = 0;
+  wb.eachSheet((ws) => {
+    out.SheetNames.push(ws.name);
+    const sh = toSheet(ws);
+    cells += Object.keys(sh).length;
+    if (cells > maxCells) throw new WorkbookRejected('The workbook has too many cells to be an MIS file.');
+    out.Sheets[ws.name] = sh;
+  });
+  if (!out.SheetNames.length)
+    throw new WorkbookRejected(
+      'The workbook has no worksheets. Open it in Excel, save it as .xlsx and try again.',
+    );
+  return { wb: out, raw: wb, report };
+}
+
+/** Parse an .xlsx file held in memory (see readWorkbookFull). */
 export async function readWorkbook(
   data: Uint8Array | ArrayBuffer,
   opts: ReadOptions = {},
 ): Promise<WorkBookLike> {
-  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-  if (opts.maxBytes != null && bytes.byteLength > opts.maxBytes) {
-    throw new Error(`File is larger than the ${Math.round(opts.maxBytes / 1048576)} MB limit.`);
-  }
-  // .xlsx files are zip archives: check the "PK\x03\x04" signature before handing the bytes to the parser.
-  if (
-    bytes.byteLength < 4 ||
-    bytes[0] !== 0x50 ||
-    bytes[1] !== 0x4b ||
-    bytes[2] !== 0x03 ||
-    bytes[3] !== 0x04
-  ) {
-    throw new Error('Not an .xlsx workbook.');
-  }
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(
-    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
-  );
-  const out: WorkBookLike = { SheetNames: [], Sheets: {} };
-  wb.eachSheet((ws) => {
-    out.SheetNames.push(ws.name);
-    out.Sheets[ws.name] = toSheet(ws);
-  });
-  return out;
+  return (await readWorkbookFull(data, opts)).wb;
 }
+
+export * from './zip-guard.js';
+export * from './mis-write.js';
+export * from './mis-format.js';

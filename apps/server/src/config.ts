@@ -52,7 +52,10 @@ const schema = z
     RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).max(10000).default(30),
     /** API requests per client IP per window. */
     RATE_LIMIT_API_MAX: z.coerce.number().int().min(10).max(100000).default(1200),
-    MIS_UPLOAD_MAX_MB: z.coerce.number().positive().max(50).default(10),
+    MIS_UPLOAD_MAX_MB: z.coerce.number().positive().max(50).default(15),
+    MIS_UNCOMPRESSED_MAX_MB: z.coerce.number().positive().max(1000).default(150),
+    MIS_MAX_ZIP_ENTRIES: z.coerce.number().int().positive().max(100000).default(3000),
+    MIS_MAX_CELLS: z.coerce.number().int().positive().max(20000000).default(2000000),
     /** Directory with the built web app; defaults to apps/web/dist next to this package. */
     WEB_DIST_DIR: z.string().optional(),
   })

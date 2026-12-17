@@ -480,9 +480,17 @@ enum ImportStatus {
   failed
 }
 
+enum ImportKind {
+  mis
+  leave
+}
+
 /// MIS import record. Original workbooks are NEVER stored (decision B-09): only this metadata.
+/// `payload` holds the sanitised parsed model (no contact data) between preview and apply; it is cleared when the
+/// import is applied, discarded or expires (P-34). `preview` keeps the summary counts for the history.
 model Import {
   id              Int          @id @default(autoincrement())
+  kind            ImportKind   @default(mis)
   asOf            DateTime?    @map("as_of") @db.Date
   plannerName     String?      @map("planner_name") @db.VarChar(255)
   plannerBytes    Int?         @map("planner_bytes")
@@ -494,6 +502,11 @@ model Import {
   counts          Json?
   validationErrors Json?       @map("validation_errors")
   preview         Json?
+  payload         Json?
+  /// SHA-256 over the versions of everything the merge reads; apply refuses if it changed (PREVIEW_STALE).
+  fingerprint     String?      @db.Char(64)
+  expiresAt       DateTime?    @map("expires_at") @db.DateTime(3)
+  reason          String?      @db.VarChar(500)
   decisions       Json?
   error           String?      @db.VarChar(1000)
   createdAt       DateTime     @default(now()) @map("created_at") @db.DateTime(3)
@@ -504,6 +517,7 @@ model Import {
   snapshots Snapshot[]
 
   @@index([createdAt])
+  @@index([status, expiresAt])
   @@map("imports")
 }
 
