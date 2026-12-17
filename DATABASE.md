@@ -121,7 +121,12 @@ GET /api/state sends finished bookings, P-26); `removedHolidays` now also record
 `planner_sha256`, `running_name`, `running_bytes`, `running_sha256`, `status` (ImportStatus enum),
 `counts JSON` (processed record counts), `validation_errors JSON`, `preview JSON` (sanitised),
 `decisions JSON` (conflict-resolution history), `error`, `created_at/by`, `applied_at/by`.
-**Raw workbooks are never stored**; no contact columns are ever read.
+Phase 5 (`20261217090000_phase5_mis_import`): `kind ENUM('mis','leave')`, `payload JSON` (sanitised parsed model
+kept between preview and apply, cleared on apply, discard or expiry), `fingerprint CHAR(64)` (versions the merge
+read; apply refuses if changed), `expires_at DATETIME(3)` (`misPreviewHours`, default 24), `reason VARCHAR(500)`
+(past-change reason); index `(status, expires_at)`. Status flow: `previewed → applied | discarded | failed`.
+**Raw workbooks are never stored**; no contact columns are ever read. Settings added in Phase 5: `misFormat`
+(learned MIS colour rules, P-31), `misPreviewHours`.
 
 **snapshots** — `id DATE PK` (as-of), `import_id → imports`, `data JSON` (start, days, codes, grid,
 lightweight masters; ~30–60 KB), `created_at`.

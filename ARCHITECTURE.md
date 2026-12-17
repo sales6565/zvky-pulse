@@ -103,6 +103,17 @@ features, salary/cost/rate data.
 - No WebSockets or Redis: after each successful write the screen reloads `/api/state` (measured at about 35 ms
   for 140 synthetic people).
 
+## Phase 5 implementation status
+- MIS import runs the engine's own parsers and `mergeImport` on the server (`services/mis/`): `engine-state.ts`
+  (database ↔ engine state), `merge-plan.ts` (preview summary and decisions), `persist.ts` (writes the merged state,
+  audit per record), `import-service.ts` (preview, refresh, apply, discard, expiry), `leave-import.ts`,
+  `export-service.ts`, `changes.ts` (snapshots, What changed).
+- Preview → apply: the parsed model is stored sanitised on the `imports` row with a fingerprint of everything the
+  merge reads; apply locks people in id order, re-runs the merge on current data and commits in one transaction.
+- Workbooks: `@pulse/xlsx` `inspectZip` guards every upload before ExcelJS; `mis-write.ts` writes the MIS layout;
+  `mis-format.ts` learns the MIS colour rules (stored as the `misFormat` setting).
+- No queue, worker, Redis or temporary files: a 250-person first import commits in about 6 s in-process.
+
 ## Calculation note: status codes vs. ranking weights (X11)
 The engine has two different number sets that the handoff's doc 04 §1 shows side by side:
 - **Status codes** (`ST`, one per person per day in the matrix): Off 0, Booked/Working 1, Internal 2, Idle 3,

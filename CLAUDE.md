@@ -143,6 +143,22 @@ as a data store, any runtime dependency on Claude or another AI API.
 - UI preferences (working date, theme, chart style, sound) are server-side (`/api/me/preferences`), never browser storage.
 - Grid actions reuse the server's `NEEDS_CONFIRMATION` plan (`ConfirmWrite`); the browser never decides a write.
 
+## MIS import and export (Phase 5) — do not weaken
+- Import = preview, then apply. Nothing is saved at upload. Apply re-runs `mergeImport` on current data after locking
+  people in id order, checks the preview fingerprint (409 `PREVIEW_STALE`), applies once, all-or-nothing
+  (`services/mis/import-service.ts`). Never add an "undo import" or rollback in the interface.
+- Every upload passes `@pulse/xlsx` `inspectZip` (size, bomb, entries, macros) before ExcelJS; files stay in memory,
+  are never written to disk or stored; only metadata, sanitised preview data (until apply/expiry) and snapshots.
+- Imports never overwrite `edited` fields or Pulse-made bookings without a listed decision, never deactivate people
+  or archive projects unless the user ticks it, never touch users/permissions/audit/settings, and never bypass
+  past-date (`bookings.edit_past` + reason) or permission rules (P-33, P-42). MIS ranges are replaced only inside the
+  new planner's window (P-32).
+- Export (`mis.export`) keeps the exact MIS layout (doc 06); text is written as text with the formula guard
+  (`safeText`, P-37). The MIS colour rules are data (`misFormat` setting, P-31) — never commit the prototype's MIS_FMT
+  block (real client names).
+- MIS export acceptance is not claimed until the MIS team reviews a generated workbook (B-08). Open: P-44, P-45.
+- MIS DB tests must leave the seed intact: use `test/support/planning-tables.ts` (backup/wipe/restore).
+
 ## Repository layout
 
 ```
@@ -157,7 +173,7 @@ tests/synthetic/   CI-safe pipeline tests on synthetic MIS data
 tests/reference/   PRIVATE real-data tests: baseline + legacy equivalence (skip without handoff/)
 tests/e2e/         Playwright suites against the built app
 scripts/           fixtures, repo hygiene check; later build, backup, restore, deploy helpers
-docs/              phase reports (docs/phase-0 … docs/phase-4, incl. screenshots)
+docs/              phase reports (docs/phase-0 … docs/phase-5, incl. screenshots)
 .github/workflows/ ci.yml (build + test only); deploy workflows arrive in Phase 8
 handoff/           LOCAL ONLY, git-ignored: unpacked handoff package
 ```

@@ -4,6 +4,11 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
 
 ## [Unreleased]
 ### Added
+- Phase 5: MIS import centre (upload both MIS workbooks, preview, conflict decisions, apply once in one
+  transaction, stale-preview refresh, history), leave-tracker import, snapshots and What changed, Export for MIS
+  (Studio Planner and Running Project List in the MIS layout, learned MIS colour rules), workbook upload safety
+  (size, zip-bomb, macro, entry and cell limits), migration `20261217090000_phase5_mis_import`, synthetic sample
+  export workbooks, Phase 5 performance measurement and report.
 - Phase 0 planning documents, `CLAUDE.md`, `.gitignore`, `.env.example`.
 - Consolidated Phase 0 completion report based on the handoff audit; database design, API inventory,
   role matrix, roadmap and Phase 1 plan.
@@ -50,6 +55,7 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
   - Server: team-scoped training/internal/idle (`bookings.edit_team`), leave create/edit/cancel, national
     holidays, per-user working date / chart style / sound, bounded `/api/state` history.
 ### Changed
+- Phase 5: MIS import inserts booking ranges in one statement per person (apply about 45% faster); `db:seed --reset` also clears imports and snapshots; the Booked card drill-down includes internal work (P-27).
 - Admin recovery command is compiled into the server build and runs with production dependencies only
   (`npm run admin:recover`).
 - Viewer and every other role can view idle analysis (X5); MIS can change past bookings with a reason (B-27).
@@ -59,4 +65,5 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
 ### Fixed
 - Seeding a freshly migrated database (settings upsert).
 ### Security
+- Phase 5: `glob` pinned to 15.0.5 via overrides (`npm audit`: 0 vulnerabilities); spreadsheet formula-injection guard on export; MIS endpoints audit refusals.
 - npm overrides pin patched `unzipper`, `uuid` and `effect`.

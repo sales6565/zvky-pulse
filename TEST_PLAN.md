@@ -104,3 +104,15 @@ Performance (`PHASE4_PERF_OUT=… npx playwright test zz-perf`, 140 synthetic pe
 6 weeks 236 ms, studio load 150 ms, idle analysis 146 ms; date step on the timeline 131 ms (was 393 ms before
 the row memoisation and scroll change).
 
+## Phase 5 results (2026-12-17)
+| Suite | Result |
+|---|---|
+| Unit | **116 passed** — adds workbook safety (hand-built hostile zips: oversize, non-zip, damaged, ZIP64, too many entries, encryption, unsafe paths, macros, bombs), cell limit, formula guard, MIS writers and file names |
+| Database integration | **100 passed**, 1 skipped (performance, `PHASE5_PERF_OUT`) — MIS 14: preview then apply with snapshot, idempotent re-import, stale preview after a concurrent edit, two parallel applies (one 200, one 409), snapshot already exists, refusals for viewer/producer/manager (audited), past-date reason and lock, malformed workbooks (422), keep-open / no auto-deactivation, forced rollback, export safety, synthetic round trip, learned format, What changed, leave tracker |
+| Reference (private) | **30 passed** — adds the 8 Dec baseline through upload → MariaDB → `/api/state` → `calc.ts`, learned format equals the prototype rules, real-data export → re-import, Nov → Dec through MariaDB equals the engine oracle |
+| End-to-end | **35 passed** — adds the MIS suite (import centre, What changed, export downloads, leave tracker, viewer refusal) and the P-27 drill-down reconciliation; screenshot/performance jobs skipped unless their variables are set |
+| Lint / format / typecheck / build / hygiene | clean |
+| `npm audit` | 0 vulnerabilities |
+
+MIS tests back up the planning tables and restore them afterwards, so later suites see the seed unchanged.
+Performance: see `docs/phase-5/PHASE5_REPORT.md` §19 and `docs/phase-5/perf-results.json`.

@@ -47,6 +47,13 @@ Report: `docs/phase-4/PHASE4_REPORT.md`. Dashboard, bookings (day, week, month, 
 profile/project/client timelines, studio load, idle analysis, leave board and list, national holidays, global search,
 working date and preferences. Not in Phase 4: executive report and tutorials (Phase 6), MIS export (Phase 5).
 
-## Phase 5 — proposal (starts only after Phase 4 approval)
+## Phase 5 — delivered (2026-12-17, awaiting approval)
 
-See `docs/phase-4/PHASE4_REPORT.md` §22.
+Report: `docs/phase-5/PHASE5_REPORT.md`. MIS import centre (preview, conflicts, apply once, stale-preview check),
+leave-tracker import, import history, snapshots and What changed, MIS export in the MIS layout, workbook upload
+safety, round-trip and MariaDB baseline tests, performance at 105/150/250 people. Open: P-44, P-45, B-07, B-08.
+
+## Phase 6 — proposal (starts only after Phase 5 approval)
+
+Executive report (access list, 4/6/8 weeks, five pages, PDF and Excel export, manage access), activity-log viewer,
+settings screens for master lists and policies, tutorials rewritten by role. See `docs/phase-5/PHASE5_REPORT.md` §28.

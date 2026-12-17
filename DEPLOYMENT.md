@@ -120,6 +120,10 @@ in with Google as usual. Without SSH (shared hosting), run it with the hosting p
 10. Outbound HTTPS allowed (needed to reach Google OIDC endpoints)?
 11. Any existing site on the same account whose `.htaccess` or Node config we must
     not disturb?
+12. (Phase 5) Request timeout and request-body limit at the proxy in front of Node: an MIS import request can be up to
+    44 MB of JSON (two 15 MB workbooks, base64), and a first import of 250 people commits in about 6 s (105 people: about 3 s).
+13. (Phase 5) Memory per Node process: the MIS measurements peaked at 280–580 MB in one process (report §19).
+    The `MIS_*` limits in `.env.example` can be lowered if the host is smaller.
 
 ## Planned pipeline (to be adapted to answers)
 

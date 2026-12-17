@@ -1,8 +1,8 @@
 # Progress
 
-## Current phase: 4 (dashboard, bookings, load, idle analysis, leave, holidays) — complete, awaiting owner approval
+## Current phase: 5 (MIS import, export and reconciliation) — complete, awaiting owner approval
 
-Phases 0–3 approved 2026-12-16. Phase 4 report: `docs/phase-4/PHASE4_REPORT.md`.
+Phases 0–4 approved (Phase 4 on 2026-12-17). Phase 5 report: `docs/phase-5/PHASE5_REPORT.md`.
 
 ### 2026-12-16 — session 1 (Phase 0)
 - Phase 0 docs and audit; commits `f4338cf` and `4f48992` **pushed** to `claude/kind-darwin-c8121i`
@@ -59,12 +59,25 @@ Phases 0–3 approved 2026-12-16. Phase 4 report: `docs/phase-4/PHASE4_REPORT.md
   Performance measured with 140 synthetic people (report §17). `npm audit`: 0 high, 5 moderate (unchanged).
 - New interpretations P-21…P-30 in `DECISIONS.md`. Local commits only; nothing from Phase 4 pushed.
 
+### 2026-12-17 — session 1, continued (Phase 5)
+- Owner approved Phase 4, P-13…P-21, P-27 (corrected), B-11 (v1 behaviour kept); the six Phase 4 commits were pushed
+  and CI run 49979925607 passed on MariaDB 10.6 and 10.11.
+- Built: workbook safety (zip guard, limits, no macros), MIS import preview → apply (fingerprint, locks, once only,
+  24 h expiry), conflict decisions, leave-tracker import, snapshots and What changed, MIS export (exact MIS layout,
+  learned colour rules P-31, formula guard), import centre / What changed / export / leave import screens.
+  Migration `20261217090000_phase5_mis_import`. `glob` pinned 15.0.5: `npm audit` 0 vulnerabilities.
+- Tests: unit 116, DB 100 (+1 perf on request), private reference 30, e2e 35 — all pass. The production import
+  path reproduces the 8 Dec baseline exactly. Performance at 105/150/250 people in the report §19.
+- New interpretations P-31…P-43; open P-44 (round-trip holidays) and P-45 (auto project mapping, spec vs owner).
+  Local commits only; nothing from Phase 5 pushed.
+
 ### Next
-1. Owner reviews `docs/phase-4/PHASE4_REPORT.md`; approves pushing `4117d2a`, `23a44e4`, `a0d9e96` and the Phase 4
-   commits; then verify CI on MariaDB 10.6 and 10.11.
-2. Owner confirms P-13…P-30 and decides B-11 (half-day leave).
-3. Owner sends GoDaddy hosting specifications, the Google Workspace domains (B-15a) and 2027 holidays (B-14).
-4. On approval, Phase 5 (MIS import, export, reconciliation) — proposal in the report §22.
+1. Owner reviews `docs/phase-5/PHASE5_REPORT.md`; approves pushing the Phase 5 commits; then verify CI on
+   MariaDB 10.6 and 10.11 (the Phase 5 migration runs there for the first time).
+2. Owner decides P-44, P-45, the P-35 default and confirms P-22…P-26, P-28, P-30, P-31…P-43.
+3. MIS team reviews a generated export (B-08) and explains the second Producers table (B-07).
+4. Owner sends GoDaddy hosting specifications, Google Workspace domains (B-15a) and 2027 holidays (B-14).
+5. On approval, Phase 6 (executive report and administration) — proposal in the report §28.
 
 ### Environment notes for future sessions
 - The handoff is not in Git. A new session needs the ZIP again (owner upload) → unzip to `handoff/`.
@@ -87,3 +100,8 @@ Phases 0–3 approved 2026-12-16. Phase 4 report: `docs/phase-4/PHASE4_REPORT.md
   Performance: seed with `--people 140`, then `E2E_DATABASE_URL=<it> PHASE4_PERF_OUT=<file.json> npx playwright
   test zz-perf`.
 - The working date is a saved per-user preference: e2e tests set it explicitly (`Choose date`).
+- Phase 5: MIS database tests back up and restore the planning tables (`test/support/planning-tables.ts`), so the
+  seed stays intact for later suites. `db:seed -- --reset` also clears imports and snapshots. Screenshots and the
+  synthetic sample export: reseed, then `SCREENSHOT_DIR=$PWD/docs/phase-5/screenshots npx playwright test zzz-mis`
+  (writes `tests/fixtures/synthetic/mis-export-sample/`). Performance: `PHASE5_PERF_OUT=<file.json> npx vitest run
+  --project db apps/server/test/mis-perf.integration.test.ts`.

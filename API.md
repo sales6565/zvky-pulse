@@ -169,3 +169,23 @@ same person are serialised and multi-person writes cannot deadlock; a failure ro
 conflict and replacement rules are the engine's (`findConflicts`, `applyAllocation`) — unchanged. An authorised
 "keep both" stores `override_by/at/reason` on the new range and writes a `booking.override` audit row with the
 original conflict (old value) and the resulting allocation (new value).
+
+## Implemented in Phase 5 (MIS import, export and reconciliation)
+Workbooks are sent as `{ name, data }` with base64 `data` in JSON (per-route limit; P-41). Errors: 422
+`WORKBOOK_REJECTED` (with a reason), 409 `PREVIEW_STALE`, `PREVIEW_EXPIRED`, `SNAPSHOT_EXISTS`, `ALREADY_APPLIED`,
+403 `FORBIDDEN`, `REASON_REQUIRED` / `PAST_LOCKED` for past dates.
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| `POST /api/mis/imports/preview` `{files:[planner, running], asOf?}` | `mis.import` | Parse in memory, merge against current data, store a preview; nothing else is written |
+| `GET /api/mis/imports` | `mis.import` or `mis.reconcile` | Import history (metadata only) |
+| `GET /api/mis/imports/:id` | same | Counts, validation messages, decisions |
+| `POST /api/mis/imports/:id/preview` | `mis.import` | Refresh a stale preview against current data |
+| `POST /api/mis/imports/:id/apply` `{decisions, reason?, replaceSnapshot?}` | `mis.import` + edit rights for what changes (P-42) | Apply once, in one transaction |
+| `POST /api/mis/imports/:id/discard` | `mis.import` | Discard a preview |
+| `POST /api/mis/leave/preview` `{file}` | `mis.import` + `leave.edit` | Leave-tracker preview |
+| `POST /api/mis/leave/:id/apply` `{reason?}` | same | Add the leave (on top of bookings) |
+| `GET /api/mis/snapshots` | `reports.view`, `mis.reconcile` or `mis.import` | Snapshot list |
+| `GET /api/mis/changes?base&target&from` | same | What changed between two snapshots |
+| `GET /api/mis/export?which=planner\|running&start=YYYY-MM-DD&weeks=4\|6\|8` | `mis.export` | Download the workbook (audited) |
+| `GET /api/mis/format` · `POST /api/mis/format {file, version}` · `POST /api/mis/format/reset {version}` | `mis.export` | Learned MIS colour rules (P-31) |

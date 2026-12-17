@@ -150,5 +150,21 @@ Recommended at deployment (Phase 8): give the application's database user no UPD
 - Route-level refusals (`requirePermission`) return 403 without an audit row; refusals inside services are
   audited with outcome `denied` (known gap, listed in the Phase 4 report).
 
+## Phase 5 implemented controls
+- MIS uploads (`mis.import`; leave tracker also `leave.edit`; learn format `mis.export`) are sent as base64 JSON with
+  a per-route body limit and processed in memory only — no temporary files, no public URLs, never stored (B-09).
+- Zip guard before ExcelJS: signature and central directory, 15 MB per file, 150 MB uncompressed, ratio limit, each
+  entry inflated with an output cap, 3 000 entries, 2 million cells; ZIP64, encryption, unknown compression,
+  unsafe entry paths and macros (`vbaProject.bin`) refused. Formulas and external links are never evaluated.
+- The Info sheet's contact columns are never read; snapshots and previews hold no contact, user or security data;
+  validation messages name sheets and rows, not personal data. Expired previews lose their parsed data.
+- Imports never touch users, permissions, audit or application settings, and never bypass booking, past-date
+  (`bookings.edit_past` + reason) or scope rules (P-33, P-42). Apply is once-only, fingerprint-checked, locked and
+  all-or-nothing (P-34).
+- Export: `mis.export`, audited; text is written as text and anything that could start a formula gets a leading
+  apostrophe (P-37); no contact details, credentials or session data in any export.
+- MIS endpoints audit refusals (`denied`) and failures; the application-wide route-level audit gap remains for Phase 7.
+- Dependencies: `glob` 15.0.5 override; `npm audit` reports 0 vulnerabilities.
+
 ## Reporting a vulnerability
 Contact the ZVKY PULSE technical owner (to be named) — do not open a public issue.
