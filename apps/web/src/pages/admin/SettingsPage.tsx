@@ -12,6 +12,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { GSTYLES } from '../../components/StudioGraph';
 import { useToast } from '../../components/planning';
 import { api, ApiError } from '../../lib/api';
+import { currentTheme } from '../../lib/theme';
 import { errorText, useFetch, when } from './common';
 
 interface Editable {
@@ -51,6 +52,8 @@ export function SettingsPage() {
   const manage = can('settings.manage');
   if (!me) return null;
   const p = me.preferences;
+  // The theme on screen: the saved choice, or the device setting when none is saved.
+  const shown = p.theme ?? currentTheme();
   return (
     <div data-testid="settings-page">
       <div className="page-h">
@@ -72,8 +75,9 @@ export function SettingsPage() {
             {(['light', 'dark'] as const).map((t) => (
               <button
                 key={t}
-                className={(p.theme ?? 'light') === t ? 'on' : ''}
-                onClick={() => (p.theme ?? 'light') !== t && void toggleTheme()}
+                className={shown === t ? 'on' : ''}
+                aria-pressed={shown === t}
+                onClick={() => void toggleTheme(t)}
                 data-testid={`set-theme-${t}`}
               >
                 {t === 'light' ? 'Light' : 'Dark'}
@@ -123,7 +127,7 @@ export function SettingsPage() {
           <div className="set-org">
             {data.editable.map((s) => (
               <OrgRow
-                key={s.key}
+                key={`${s.key}:${s.version}`}
                 s={s}
                 manage={manage}
                 onSaved={(m) => {
@@ -247,7 +251,7 @@ function OrgRow({ s, manage, onSaved }: { s: Editable; manage: boolean; onSaved:
     setErr(null);
     try {
       await api('PUT', `/api/admin/settings/${s.key}`, { version: s.version, value });
-      setDraft(null);
+      // Keep showing the saved value; the row is replaced when the new version arrives.
       onSaved(`${s.label} saved.`);
     } catch (e) {
       setErr(e instanceof ApiError && e.code === 'STALE' ? `${e.message}` : errorText(e));
@@ -257,7 +261,7 @@ function OrgRow({ s, manage, onSaved }: { s: Editable; manage: boolean; onSaved:
   };
   const numeric = s.key === 'stateHistoryDays' || s.key === 'misPreviewHours';
   return (
-    <div className="set-row" data-testid={`set-org-${s.key}`}>
+    <div className="set-row" data-testid={`set-org-${s.key}`} data-version={s.version}>
       <div>
         <b>{s.label}</b>
         <div className="small muted">{HELP[s.key]}</div>

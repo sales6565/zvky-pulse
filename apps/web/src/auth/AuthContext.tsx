@@ -21,7 +21,8 @@ interface AuthApi {
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<void>;
-  toggleTheme: () => Promise<void>;
+  /** Switches theme (or sets `to`), applies it at once and saves it for the signed-in user. */
+  toggleTheme: (to?: Theme) => Promise<void>;
   /** Saves preferences on the server (never in browser storage); the screen updates at once. */
   setPreferences: (p: Partial<Omit<Preferences, 'theme'>>) => void;
 }
@@ -83,8 +84,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCsrfToken(null);
         setState({ kind: 'anonymous', signedOut: true });
       },
-      toggleTheme: async () => {
-        const theme: Theme = nextTheme();
+      toggleTheme: async (to?: Theme) => {
+        const theme: Theme = to ?? nextTheme();
         applyTheme(theme);
         if (!me) return;
         setState({ kind: 'authenticated', me: { ...me, preferences: { ...me.preferences, theme } } });

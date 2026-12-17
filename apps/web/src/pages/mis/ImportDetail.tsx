@@ -6,7 +6,7 @@
  */
 import { fmt } from '@pulse/core';
 import { ErrorBlock, LoadingBlock, Modal } from '../../components/planning';
-import { useFetch } from '../admin/common';
+import { useFetch, when } from '../admin/common';
 import { kb } from './misApi';
 
 interface Detail {
@@ -114,11 +114,11 @@ export function ImportDetail({ id, onClose }: { id: number; onClose: () => void 
               </Row>
               {x.asOf && <Row l="Planner date (snapshot)">{fmt(x.asOf, { wd: 1, y: 1 })}</Row>}
               <Row l="Uploaded">
-                {new Date(x.createdAt).toLocaleString()} · {x.createdByName || '—'}
+                {when(x.createdAt)} · {x.createdByName || 'a removed user'}
               </Row>
               {x.appliedAt && (
                 <Row l="Applied">
-                  {new Date(x.appliedAt).toLocaleString()} · {x.appliedByName || '—'}
+                  {when(x.appliedAt)} · {x.appliedByName || 'a removed user'}
                 </Row>
               )}
               {x.reason && <Row l="Reason (past dates)">{x.reason}</Row>}
@@ -201,7 +201,7 @@ export function ImportDetail({ id, onClose }: { id: number; onClose: () => void 
                 <tbody>
                   {x.events!.map((e) => (
                     <tr key={e.id}>
-                      <td className="small nowrap">{new Date(e.at).toLocaleString()}</td>
+                      <td className="small nowrap">{when(e.at)}</td>
                       <td className="small">{e.byName}</td>
                       <td className="small">
                         {e.action} · {e.outcome}

@@ -1,0 +1,176 @@
+{
+  "node": "v22.23.5",
+  "results": [
+    {
+      "people": 105,
+      "storedRanges": 4483,
+      "auditRows": 50228,
+      "executive6w": {
+        "ms": 280,
+        "kb": 307,
+        "peakRssMb": 628.9,
+        "heapDeltaMb": 30.7
+      },
+      "executive8w": {
+        "ms": 211,
+        "peakRssMb": 665.8
+      },
+      "printFetch": {
+        "ms": 198
+      },
+      "excel": {
+        "ms": 245,
+        "kb": 22,
+        "peakRssMb": 738.3,
+        "heapDeltaMb": 42.5
+      },
+      "executiveRepeat": {
+        "medianMs": 195,
+        "maxMs": 204
+      },
+      "executive10Concurrent": {
+        "totalMs": 1758,
+        "medianMs": 1747,
+        "maxMs": 1757,
+        "peakRssMb": 1037.8,
+        "heapDeltaMb": 127.1
+      },
+      "activityLog": {
+        "latest50": {
+          "medianMs": 35,
+          "maxMs": 38
+        },
+        "byUser": {
+          "medianMs": 15,
+          "maxMs": 15
+        },
+        "byEntityType": {
+          "medianMs": 18,
+          "maxMs": 18
+        },
+        "byProjectYear": {
+          "medianMs": 14,
+          "maxMs": 14
+        },
+        "actors": {
+          "medianMs": 15,
+          "maxMs": 15
+        }
+      }
+    },
+    {
+      "people": 150,
+      "storedRanges": 6296,
+      "auditRows": 50318,
+      "executive6w": {
+        "ms": 253,
+        "kb": 440,
+        "peakRssMb": 1070.2,
+        "heapDeltaMb": 48.2
+      },
+      "executive8w": {
+        "ms": 254,
+        "peakRssMb": 1070.9
+      },
+      "printFetch": {
+        "ms": 272
+      },
+      "excel": {
+        "ms": 265,
+        "kb": 25,
+        "peakRssMb": 1072.6,
+        "heapDeltaMb": 53
+      },
+      "executiveRepeat": {
+        "medianMs": 261,
+        "maxMs": 315
+      },
+      "executive10Concurrent": {
+        "totalMs": 2502,
+        "medianMs": 2481,
+        "maxMs": 2502,
+        "peakRssMb": 1006.1,
+        "heapDeltaMb": 219.9
+      },
+      "activityLog": {
+        "latest50": {
+          "medianMs": 35,
+          "maxMs": 37
+        },
+        "byUser": {
+          "medianMs": 18,
+          "maxMs": 18
+        },
+        "byEntityType": {
+          "medianMs": 16,
+          "maxMs": 16
+        },
+        "byProjectYear": {
+          "medianMs": 18,
+          "maxMs": 18
+        },
+        "actors": {
+          "medianMs": 15,
+          "maxMs": 15
+        }
+      }
+    },
+    {
+      "people": 250,
+      "storedRanges": 10391,
+      "auditRows": 50518,
+      "executive6w": {
+        "ms": 385,
+        "kb": 735,
+        "peakRssMb": 1117.3,
+        "heapDeltaMb": 82.5
+      },
+      "executive8w": {
+        "ms": 483,
+        "peakRssMb": 1118.4
+      },
+      "printFetch": {
+        "ms": 452
+      },
+      "excel": {
+        "ms": 499,
+        "kb": 31,
+        "peakRssMb": 1119.9,
+        "heapDeltaMb": 67.9
+      },
+      "executiveRepeat": {
+        "medianMs": 444,
+        "maxMs": 449
+      },
+      "executive10Concurrent": {
+        "totalMs": 4137,
+        "medianMs": 4117,
+        "maxMs": 4137,
+        "peakRssMb": 998.8,
+        "heapDeltaMb": 312.2
+      },
+      "activityLog": {
+        "latest50": {
+          "medianMs": 32,
+          "maxMs": 32
+        },
+        "byUser": {
+          "medianMs": 17,
+          "maxMs": 17
+        },
+        "byEntityType": {
+          "medianMs": 13,
+          "maxMs": 13
+        },
+        "byProjectYear": {
+          "medianMs": 16,
+          "maxMs": 16
+        },
+        "actors": {
+          "medianMs": 15,
+          "maxMs": 15
+        }
+      }
+    }
+  ]
+}
