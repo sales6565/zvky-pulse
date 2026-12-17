@@ -4,6 +4,12 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
 
 ## [Unreleased]
 ### Added
+- Phase 7: route-level refusal audit (`access.denied`), authorisation-matrix test over every route, database CHECK
+  constraints (migration `20261218090000_phase7_integrity_checks`), retention command (`npm run retention`, dry run;
+  audit/import/snapshot deletion blocked until B-19), encrypted backup/verify/restore scripts, release package script,
+  load-test and migration-upgrade scripts, request timeout, slow-request log and runtime monitor, accessibility sweep,
+  calculation edge-case tests, security review, feature-parity register, UAT and acceptance checklists, operations
+  runbooks and production readiness register.
 - Phase 6: executive report (access list separate from roles, 4/6/8 weeks, five report pages plus utilisation and
   workload, Excel export, PDF through the browser's print dialog, Manage access), activity-log viewer with filters
   and detail, MIS import history detail panel, Settings page (personal preferences; audited organisation settings),
@@ -71,8 +77,14 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
     navigation; theme saved per user.
   - Development/test mock identity provider (refused in production) and Playwright sign-in tests.
 ### Fixed
+- Phase 7: two simultaneous first changes of an organisation setting or a master-data list could both succeed (lost
+  update); the first change of a master-data list dropped the engine's default entries; duplicate unique values
+  returned 500 instead of 409; admin/settings routes validated input before checking permission; accessibility
+  issues (scrollable regions not focusable, missing labels, report contrast in dark mode).
 - Seeding a freshly migrated database (settings upsert).
 ### Security
+- Phase 7: refusals at the route level are audited (no bodies, cookies or tokens recorded); `prisma` is a runtime
+  dependency and `prisma.config.ts` no longer loads a dev-only package.
 - Phase 6: nobody, a Super Administrator included, can change their own executive report access (P-48).
 - Phase 5: `glob` pinned to 15.0.5 via overrides (`npm audit`: 0 vulnerabilities); spreadsheet formula-injection guard on export; MIS endpoints audit refusals.
 - npm overrides pin patched `unzipper`, `uuid` and `effect`.

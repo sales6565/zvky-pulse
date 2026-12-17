@@ -107,6 +107,20 @@ in with Google as usual. Without SSH (shared hosting), run it with the hosting p
 "Export PDF" uses the browser's print dialog ("Save as PDF"); the server needs no PDF library, fonts or headless
 browser. Page numbers print in Chromium-based browsers (Chrome, Edge); Firefox and Safari may omit them.
 
+## Phase 7 operations readiness
+- **Release package:** `bash scripts/build-release.sh` builds `release/zvky-pulse-<version>-<commit>.tar.gz` plus a
+  SHA-256 file from a clean commit, installs production dependencies only, and (with `VERIFY_DATABASE_URL` pointing
+  at an empty `_test` database) checks start-up, the web app, `migrate deploy`, admin recovery (dry run) and the
+  retention dry run. No development tools are needed on the server.
+- **Backups:** `docs/operations/BACKUP_AND_RESTORE.md` (encrypted, verified, rotated daily 30 / weekly 12 /
+  monthly 12; restore tested locally: 500 people restored in under a second, checksums identical).
+- **Retention:** `npm run retention` (dry run by default); see `.env.example` `RETENTION_*`.
+- **Monitoring:** `docs/operations/TROUBLESHOOTING.md`; health `/api/health`, readiness `/api/health/ready`,
+  structured logs with `slow request`, `monitor` and `access.denied` entries.
+- **Sizing (measured locally, not on GoDaddy):** Node minimum 1 vCPU / 1 GB RAM, recommended 2 vCPU / 2 GB RAM;
+  disk 2 GB minimum, 10 GB recommended with rotated backups; host request timeout ≥ 60 s (120 s recommended). See `docs/phase-7/LOAD_TEST_RESULTS.md`.
+- **Readiness register:** `docs/phase-7/PRODUCTION_READINESS.md`. Production deployment stays disabled.
+
 ## Hosting questions (please answer before Phase 8)
 
 1. Which GoDaddy product? (cPanel shared/"Web Hosting" with *Setup Node.js App*,

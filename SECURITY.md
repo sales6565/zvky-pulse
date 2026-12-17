@@ -179,5 +179,21 @@ Recommended at deployment (Phase 8): give the application's database user no UPD
   settings table and none are shown. Calculation rules are read-only.
 - Import detail never offers the workbook (not stored) and never returns the parsed payload or fingerprint.
 
+## Phase 7 implemented controls
+Full review: `docs/phase-7/SECURITY_REVIEW.md` (findings S7-01…S7-16; no Critical, no open High).
+- Route-level refusals audited (`access.denied`, de-duplicated, capped); request bodies, cookies and tokens never
+  recorded.
+- Permission checked before input validation on admin/settings routes.
+- Authorisation matrix test over every route × role (`docs/phase-7/AUTHZ_MATRIX.md`); a missing route fails the test.
+- Lost-update fixes: first change of an organisation setting or master-data list now locks a pre-created row
+  (S7-01/S7-02).
+- Database CHECK constraints on booking dates, allocation % and versions.
+- Request timeout, slow-request log, lightweight monitor (memory, event-loop delay, database) with redacted logs.
+- Retention command with dry run; deletion of audit, import history and snapshots blocked until B-19 is approved.
+- Encrypted, verified backups (`scripts/db-backup.sh`, AES-256 via OpenSSL, passphrase from a file outside the
+  repository); restore refuses non-empty or non-test targets without explicit confirmation.
+- Accessibility sweep (axe) in the browser suite.
+- Live Google sign-in is **not** yet verified: mock-provider tests only until Phase 8 staging (S7-13).
+
 ## Reporting a vulnerability
 Contact the ZVKY PULSE technical owner (to be named) — do not open a public issue.

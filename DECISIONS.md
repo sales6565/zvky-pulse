@@ -252,6 +252,39 @@ Remaining interpretations (P-21 to P-43) are presented in the Phase 6 report and
 | P-52 | **Settings and Activity log open from the profile menu**, so the navigation stays at 8 items (X8). | X8 |
 | P-53 | **Renaming master data** (department, skill, level, software) renames it on every resource that uses it and in teams; removal is refused while in use. Snapshots and the activity log keep the old name, but screens and reports for past dates show the current name. Keeping the name as it was on each date would need versioned master data — a possible later enhancement, not built. | Owner Phase 6 §10 |
 
+## Phase 6 approval and Phase 7 authorisation — decisions (owner message, 2026-12-17)
+
+Feature freeze: Phase 7 is security, quality, performance and production readiness only; new feature requests go
+to a post-launch backlog unless they fix security, a calculation defect, data loss, complete an approved feature
+or remove an acceptance blocker.
+
+| ID | Decision | Where |
+|---|---|---|
+| P-46 | **Approved:** PDF through the browser's print dialog (no server Chromium). | — |
+| P-47 | **Approved:** the executive report follows the selected working date. | — |
+| P-48 | **Approved:** nobody grants or removes their own executive access. | — |
+| P-49 | **Approved:** the four validated organisation settings stay the only editable ones. | — |
+| P-50 | **Approved:** activity-log pagination and bounded queries. | — |
+| P-51 | **Approved:** role-based tutorials. | — |
+| P-52 | **Approved:** Settings stays in the profile menu. | — |
+| P-53 | **Approved:** renamed master data shows its current name; original audit values stay preserved. | — |
+| B-19 | **Provisional** retention defaults (allocation/project/client history indefinite; operational audit 24 months; security/sign-in logs 12 months; import history and snapshots 24 months; unconfirmed previews 24 h; workbooks never; expired sessions within 7 days; rate-limit records ≤ 7 days; backups daily 30 days / weekly 12 weeks / monthly 12 months). Destructive cleanup of audit, import history and snapshots stays **disabled until final approval**; dry run, counts, operator authorisation and an audit row are required. | Phase 7 (`services/retention.ts`) |
+| — | Proposed RPO 24 h and RTO 4 h need verification and final approval (B-18). | Phase 7 tested locally |
+
+### Phase 7 implementation interpretations (proposed 2026-12-17, not approved until the owner says so)
+
+| ID | Interpretation | Why |
+|---|---|---|
+| P-54 | **Colour contrast (proposal, not built).** Some text uses fixed design colours below WCAG AA (status pill green 3.4:1, muted grey 3.7:1 in the executive report, idle red on grey 4.49:1). Proposal: darken only the **text** uses of these colours (e.g. pill text, muted report text); cell fills and status colours stay as approved. Alternative: keep as is (report-only). | Owner Phase 7 §14; S7-12 |
+| P-55 | **Brand fonts (proposal, not built).** The handoff asks to self-host the two brand fonts (doc 08 #14). None are bundled; the CSP blocks remote fonts, so system fonts show. Proposal: add the two open-licence fonts as exact-pinned npm font packages served from Pulse itself. Alternative: keep system fonts. Needs approval (new dependency, visible change). | Doc 08 #14; feature freeze |
+| P-56 | **Refusal audit.** Route-level refusals (missing permission, CSRF, wrong origin) write `access.denied` with the route pattern (ids replaced by `:id`), code, missing permission and client IP; at most one row per user/IP + code + route per minute and 300 a minute overall; never request bodies, tokens or cookies. Counted as security logs for retention (12 months, provisional). | Owner Phase 7 §8 |
+| P-57 | **Studio-data cache.** `GET /api/state` answers from an in-memory cache keyed on a fingerprint of everything it reads (data version + row count and latest change of each table), so it can never be stale; two variants (with/without the user list). No Redis (measured need, no new infrastructure). | Load test |
+| P-58 | **Retention categories.** Security logs = actions starting `auth.`, `session.` or `access.denied`; all other audit rows are operational. The two newest snapshots and every import a kept snapshot refers to are never deleted. Expired previews are cleared, not deleted. Periods have minimum floors (audit 180/90 days, imports/snapshots 90 days) so a typo cannot wipe history. | B-19 provisional |
+| P-59 | **First change of a setting or list.** The settings row is created with the default value at version 0 before locking (identical to "no row"), so concurrent first saves cannot both win; master-data lists start from the engine defaults shown on screen. Fixes S7-01/S7-02. | X12 |
+| P-60 | **Backups.** `mariadb-dump --single-transaction` → gzip → AES-256 (passphrase file) with SHA-256 and verification; restore only into an empty database or with `--replace`, and non-test names need `RESTORE_CONFIRM`. | Owner Phase 7 §16 |
+| P-61 | **Prisma CLI at run time.** `prisma` (same version) is a production dependency so `migrate deploy` runs on the server; its peer dependencies `typescript` and `dotenv` are installed there but not used by the application. | S7-03 |
+| P-62 | **Accessibility gate.** The browser suite fails on any critical or serious axe finding except colour contrast of the fixed design colours (reported until P-54 is decided). Not a certification. | Owner Phase 7 §14 |
+
 ## Open business decisions
 
 | ID | Question | Ask | Needed by |
@@ -263,8 +296,8 @@ Remaining interpretations (P-21 to P-43) are presented in the Phase 6 report and
 | B-14 | 2027 national holidays and official job titles from HR (development uses synthetic holidays only) | Owner / HR | Before UAT |
 | B-16 | Go-live data: import the latest MIS pair (handoff recommendation) or migrate the prototype seed? | Owner | Phase 9 |
 | B-17 | Is `pulse.zvky.com` confirmed; who controls DNS? Staging subdomain wanted? | Owner | Phase 8 |
-| B-18 | Backup expectations (acceptable data loss / downtime) and off-server backup location | Owner | Phase 8 |
-| B-19 | Data retention for activity log, import records and departed staff (nothing is purged yet except expired import previews) | Owner | Before production |
+| B-18 | Approve RPO 24 h / RTO 4 h and the off-server backup location (scripts built and tested locally) | Owner | Phase 8 |
+| B-19 | Final data retention policy (provisional defaults built; audit/import/snapshot deletion blocked until approved) | Owner | Before production |
 | B-15a | (still open) The exact Google Workspace domain list — sign-in in production stays impossible until it is set | Owner | Phase 8 |
 
 ## Prototype vs specification discrepancy matrix (X1–X12)

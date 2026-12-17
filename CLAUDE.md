@@ -171,6 +171,26 @@ as a data store, any runtime dependency on Claude or another AI API.
 - Imported client bookings reuse only person-confirmed project mappings (`mapping_source`, P-45); ambiguous
   holidays and missing-project closures need explicit confirmation (P-44, P-35).
 
+## Hardening and operations (Phase 7) — do not weaken
+- Feature freeze since Phase 7: only security fixes, calculation defects, data-loss fixes, completion of approved
+  features or acceptance blockers. Everything else goes to the post-launch backlog (ask first).
+- Route-level refusals are audited (`services/refusal-audit.ts`, `access.denied`, de-duplicated and capped). Never
+  record request bodies, cookies or tokens there. New routes need a row in `apps/server/test/authz-matrix…` (the test
+  fails for unknown routes) — regenerate `docs/phase-7/AUTHZ_MATRIX.md` with `AUTHZ_MATRIX_OUT`.
+- Check permission **before** validating input on admin/settings routes (a refused user must get 403, not 422).
+- Locking a settings row: make sure it exists first (`ensureListRows` / `createMany skipDuplicates` with the
+  default value at version 0) — `FOR UPDATE` on a missing row locks nothing (S7-01). List defaults = engine defaults.
+- `/api/state` is cached per data fingerprint (`services/state.ts`). Any new table or column the state reads must be
+  added to `stateFingerprint`, or screens will show stale data.
+- DB CHECK constraints guard booking dates, allocation % and versions (migration `20261218090000_…`); keep them.
+- Retention (`npm run retention`): dry run by default; audit/import/snapshot deletion stays blocked until the owner
+  approves B-19 (`RETENTION_POLICY_APPROVED=true`). Never delete bookings, people, projects or clients.
+- `prisma` is a runtime dependency (migrate deploy on the server); `prisma.config.ts` must not import dev-only packages.
+- Backups: `scripts/db-backup.sh` (encrypted, verified, rotated), `db-restore.sh` (empty target or `--replace`;
+  non-test names need `RESTORE_CONFIRM`). Never run them against production without the owner's approval.
+- Accessibility sweep (`tests/e2e/zzzzz-a11y.spec.ts`) fails on critical/serious findings; colour contrast of the fixed
+  palette is report-only until P-54 is decided.
+
 ## Repository layout
 
 ```
@@ -186,7 +206,7 @@ tests/synthetic/   CI-safe pipeline tests on synthetic MIS data
 tests/reference/   PRIVATE real-data tests: baseline + legacy equivalence (skip without handoff/)
 tests/e2e/         Playwright suites against the built app
 scripts/           fixtures, repo hygiene check; later build, backup, restore, deploy helpers
-docs/              phase reports (docs/phase-0 … docs/phase-6, incl. screenshots)
+docs/              phase reports (docs/phase-0 … docs/phase-7), uat/, operations/ runbooks
 .github/workflows/ ci.yml (build + test only); deploy workflows arrive in Phase 8
 handoff/           LOCAL ONLY, git-ignored: unpacked handoff package
 ```
@@ -217,6 +237,11 @@ npm run db:migrate:deploy   staging/production (forward-only)
 npm run db:seed [-- --reset] local/test only (DB name must end _dev/_test/_local)
 bash scripts/check-repo-hygiene.sh   confidential-file check (also in CI)
 npm run admin:recover -- --email x@domain --name "N" [--confirm]   server-console admin recovery (built; needs npm run build)
+npm run retention [-- --apply --operator "N"]   retention dry run / apply (built; deletion of audit etc. blocked until B-19)
+bash scripts/build-release.sh       versioned release tarball + SHA-256, verified with production deps (VERIFY_DATABASE_URL=_test)
+bash scripts/db-backup.sh | db-backup-verify.sh | db-restore.sh   backups (docs/operations/BACKUP_AND_RESTORE.md)
+LOAD_DATABASE_URL=…_test npx tsx scripts/load-test.ts   load test (built server; synthetic)
+UPGRADE_DATABASE_URL=…_test npx tsx scripts/migration-upgrade-check.ts --from <ref>   migration upgrade check
 ```
 
 Server DB integration tests run only when `TEST_DATABASE_URL` is set (a migrated `_test` database).
@@ -231,4 +256,5 @@ name list outside the repo, e.g. in the session scratchpad).
 `API.md` endpoints · `SECURITY.md` controls · `DEPLOYMENT.md` GoDaddy, backup,
 rollback · `TEST_PLAN.md` tests · `DEVELOPMENT_PLAN.md` phases ·
 `PROGRESS.md` status · `DECISIONS.md` decisions and open questions ·
-`docs/phase-0/PHASE0_REPORT.md` the audit.
+`docs/phase-0/PHASE0_REPORT.md` the audit · `docs/phase-7/` security review, parity, load, readiness ·
+`docs/uat/` acceptance · `docs/operations/` backup/restore and troubleshooting.

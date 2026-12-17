@@ -60,8 +60,16 @@ Report: `docs/phase-6/PHASE6_REPORT.md`. P-44 (no false holidays on round trip),
 activity-log viewer; import history detail; Settings (personal vs organisation); tutorials by role; `@pulse/calc`
 shared by browser and server. Open: P-46…P-53, B-07, B-08, B-19.
 
-## Phase 7 — proposal (starts only after Phase 6 approval)
+## Phase 7 — delivered (2026-12-17, awaiting approval)
 
-Security review and hardening (route-level refusal audit, dependency and header review, session and CSRF
-re-tests, threat model), performance and accessibility pass, feature-parity gaps, retention (B-19), MariaDB
-privilege split for the activity log. See `docs/phase-6/PHASE6_REPORT.md` §30.
+Report: `docs/phase-7/PHASE7_REPORT.md`. Security review and findings register, route-level refusal audit,
+authorisation matrix over every route, two lost-update fixes, CHECK-constraint migration, concurrency, migration
+upgrade, calculation edge-case, load and accessibility tests, retention command (destructive part blocked until
+B-19), encrypted backup/restore scripts, release package, monitoring, feature-parity register, UAT material and
+production readiness register. Feature freeze in force.
+
+## Phase 8 — proposal (starts only after Phase 7 approval and the hosting details)
+
+GoDaddy staging: confirm the hosting answers, create the staging database and Google OAuth client, deploy the
+release package by the method the host supports, run migrations, bootstrap the first administrator, verify live
+Google sign-in, backups and the deployment checklist. See `docs/phase-7/PHASE7_REPORT.md` §30.

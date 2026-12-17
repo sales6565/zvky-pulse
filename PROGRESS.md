@@ -1,8 +1,8 @@
 # Progress
 
-## Current phase: 5 (MIS import, export and reconciliation) — complete, awaiting owner approval
+## Current phase: 7 (security, quality, performance and production readiness) — complete, awaiting owner approval
 
-Phases 0–4 approved (Phase 4 on 2026-12-17). Phase 5 report: `docs/phase-5/PHASE5_REPORT.md`.
+Phases 0–6 approved (Phase 6 on 2026-12-17; feature freeze since then). Phase 7 report: `docs/phase-7/PHASE7_REPORT.md`.
 
 ### 2026-12-16 — session 1 (Phase 0)
 - Phase 0 docs and audit; commits `f4338cf` and `4f48992` **pushed** to `claude/kind-darwin-c8121i`
@@ -82,13 +82,26 @@ Phases 0–4 approved (Phase 4 on 2026-12-17). Phase 5 report: `docs/phase-5/PHA
   Baseline unchanged. Performance in the report §24.
 - New interpretations P-46…P-53. Local commits only; nothing from Phase 6 pushed.
 
+### 2026-12-17 — session 1, continued (Phase 7)
+- Owner approved Phase 6 and P-46…P-53, set B-19 retention defaults (provisional) and authorised Phase 7 under a
+  feature freeze. The six Phase 6 commits were pushed; CI run 50062731740 passed on MariaDB 10.6 and 10.11.
+- Built: route-level refusal audit; permission-before-validation on admin/settings; 409 `DUPLICATE`; two lost-update
+  fixes (first change of a setting / master-data list); CHECK-constraint migration `20261218090000_…`; `/api/state`
+  fingerprint cache; request timeout, slow-request log, monitor; retention command (dry run; destructive part blocked
+  until B-19); encrypted backup/verify/restore scripts; release package script; load-test and migration-upgrade
+  scripts; accessibility fixes and axe sweep.
+- Tests: unit 134, DB 153 (+2 perf on request), private reference 30, e2e 45 (+5 jobs) — all pass. Baseline unchanged.
+- Docs: security review, authorisation matrix, feature parity, load results, readiness register, UAT cases,
+  management and MIS checklists, backup/restore and troubleshooting runbooks. New interpretations P-54…P-62.
+- Local commits only; nothing from Phase 7 pushed.
+
 ### Next
-1. Owner reviews `docs/phase-6/PHASE6_REPORT.md`; approves pushing the Phase 6 commits; then verify CI on
-   MariaDB 10.6 and 10.11 (the Phase 6 migration runs there for the first time).
-2. Owner confirms P-21…P-43 (matrix in the report §26) and P-46…P-53.
+1. Owner reviews `docs/phase-7/PHASE7_REPORT.md`; approves pushing the Phase 7 commits; then verify CI on MariaDB
+   10.6 and 10.11 (the Phase 7 migration runs there for the first time).
+2. Owner decides the open interpretations (report §21) and B-19 final retention.
 3. MIS team reviews a generated export (B-08) and explains the second Producers table (B-07).
-4. Owner sends GoDaddy hosting specifications, Google Workspace domains (B-15a), 2027 holidays (B-14), retention (B-19).
-5. On approval, Phase 7 (security, performance and quality hardening) — proposal in the report §30.
+4. Owner sends GoDaddy hosting specifications, Google Workspace domains (B-15a), 2027 holidays (B-14), administrators.
+5. On approval and with the hosting answers, Phase 8 (GoDaddy staging) — proposal in the report §30.
 
 ### Environment notes for future sessions
 - The handoff is not in Git. A new session needs the ZIP again (owner upload) → unzip to `handoff/`.
@@ -120,3 +133,8 @@ Phases 0–4 approved (Phase 4 on 2026-12-17). Phase 5 report: `docs/phase-5/PHA
   --grep-invert "import history"` (the import-detail shot needs import history, i.e. after the MIS suite). This also
   writes `tests/fixtures/synthetic/executive-report-sample/`. Performance: `PHASE6_PERF_OUT=<file.json> node
   --expose-gc node_modules/vitest/vitest.mjs run --project db apps/server/test/reports-perf.integration.test.ts`.
+- Phase 7: authorisation matrix doc — `AUTHZ_MATRIX_OUT=docs/phase-7/AUTHZ_MATRIX.md npx vitest run --project db
+  apps/server/test/authz-matrix.integration.test.ts`. Accessibility results — `A11Y_OUT=docs/phase-7/a11y-results.json
+  npx playwright test zzzzz-a11y`. Load test — seed a `*_load_test` database (`--people 500`) and run
+  `LOAD_DATABASE_URL=<it> npx tsx scripts/load-test.ts` against the built server. Backup scripts need `openssl`,
+  `mariadb-dump` and a passphrase file outside the repository (`docs/operations/BACKUP_AND_RESTORE.md`).

@@ -127,3 +127,18 @@ Performance: see `docs/phase-5/PHASE5_REPORT.md` §19 and `docs/phase-5/perf-res
 | Lint / format / typecheck / build / hygiene / `npm audit` | clean |
 
 Performance: `docs/phase-6/PHASE6_REPORT.md` §24 and `docs/phase-6/perf-results.json`.
+
+## Phase 7 results (2026-12-17)
+| Suite | Result |
+|---|---|
+| Unit | **134 passed** — adds 16 calculation edge cases (joining/exit dates, leap day, month/year boundaries, weekends, holidays, partial allocations, training, internal, overlapping leave, closed projects, archived clients, upcoming people) |
+| Database integration | **153 passed**, 2 skipped (performance runs) — adds the authorisation matrix (every route × 6 roles + signed out, route coverage, own-session sign-out per role, refusal audit), database integrity (CHECK constraints, unique IDs, restricted deletes), retention, and Phase 7 concurrency (bookings, replacements, reassignments, projects, leave, holidays, imports vs edits, admin operations, executive access, settings and lists) |
+| Reference (private) | **30 passed** — baseline 105 / 0 failures / 92·8·5·0 / 61% / 74% / 31 projects / 19 clients unchanged; real-data round trip: 5 unplanned/idle weekdays flagged, no holiday added |
+| End-to-end | **45 passed**, 5 skipped (screenshot/performance jobs) — adds the accessibility sweep (15 screens × desktop light, desktop dark, tablet) |
+| Migration upgrade | populated databases from the Phase 3, 4 and 5 commits upgraded with `migrate deploy`; rows and checksums preserved, no drift |
+| Load | 105–500 people × 1–40 users, 0 errors — `docs/phase-7/LOAD_TEST_RESULTS.md` |
+| Backup / restore | backup, verify, restore, failed-deployment recovery and refusal cases — `docs/operations/BACKUP_AND_RESTORE.md` |
+| Lint / format / typecheck / build / hygiene / `npm audit` | clean (0 vulnerabilities) |
+
+Browsers: automated on Chromium (Chrome; Edge is Chromium-based). Firefox and Safari could not be installed in the
+development environment and are checked manually in UAT.
