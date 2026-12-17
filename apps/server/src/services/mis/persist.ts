@@ -78,21 +78,21 @@ async function writeList(
   if (removed.length) await tx.allocation.deleteMany({ where: { resourceId: rid, id: { in: removed } } });
   const old = new Map(before.map((r, i) => [String(r.id), { r, i }]));
   let n = 0;
+  const created: Prisma.AllocationCreateManyInput[] = [];
   for (let i = 0; i < after.length; i++) {
     const r = after[i]!;
     const id = String(r.id);
     const data = rangeToData(r);
     const o = old.get(id);
     if (!o) {
-      await tx.allocation.create({
-        data: { id, resourceId: rid, seq: i, ...data, createdBy: by, updatedBy: by },
-      });
+      created.push({ id, resourceId: rid, seq: i, ...data, createdBy: by, updatedBy: by });
       n++;
     } else if (!same(rangeToData(o.r), data) || o.i !== i) {
       await tx.allocation.update({ where: { id }, data: { ...data, seq: i, updatedBy: by } });
       n++;
     }
   }
+  if (created.length) await tx.allocation.createMany({ data: created }); // one statement per person
   const upd = await tx.resource.updateMany({
     where: { id: rid, allocVersion: expectAllocVersion },
     data: { allocVersion: { increment: 1 } },

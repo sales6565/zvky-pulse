@@ -1,0 +1,107 @@
+{
+  "node": "v22.23.5",
+  "results": [
+    {
+      "people": 105,
+      "plannerDays": 365,
+      "plannerKb": 114,
+      "runningKb": 7,
+      "storedRanges": 4372,
+      "previewMs": 542,
+      "previewMemory": {
+        "peakRssMb": 269,
+        "rssDeltaMb": 35.7,
+        "heapDeltaMb": 40.4
+      },
+      "applyMs": 3307,
+      "applyMemory": {
+        "peakRssMb": 312.8,
+        "rssDeltaMb": 43.8,
+        "heapDeltaMb": 48.8
+      },
+      "exportMs": 479,
+      "exportKb": [54, 9],
+      "exportMemory": {
+        "peakRssMb": 455.4,
+        "rssDeltaMb": 12.5,
+        "heapDeltaMb": 54.6
+      },
+      "stateReadIdle": {
+        "medianMs": 157,
+        "maxMs": 184
+      },
+      "stateReadDuringApply": {
+        "medianMs": 325,
+        "maxMs": 331
+      }
+    },
+    {
+      "people": 150,
+      "plannerDays": 365,
+      "plannerKb": 163,
+      "runningKb": 7,
+      "storedRanges": 6272,
+      "previewMs": 504,
+      "previewMemory": {
+        "peakRssMb": 487,
+        "rssDeltaMb": 5.4,
+        "heapDeltaMb": 3
+      },
+      "applyMs": 3396,
+      "applyMemory": {
+        "peakRssMb": 456.6,
+        "rssDeltaMb": 0.2,
+        "heapDeltaMb": 55.6
+      },
+      "exportMs": 552,
+      "exportKb": [73, 9],
+      "exportMemory": {
+        "peakRssMb": 531.7,
+        "rssDeltaMb": 14.5,
+        "heapDeltaMb": 59.4
+      },
+      "stateReadIdle": {
+        "medianMs": 179,
+        "maxMs": 258
+      },
+      "stateReadDuringApply": {
+        "medianMs": 213,
+        "maxMs": 217
+      }
+    },
+    {
+      "people": 250,
+      "plannerDays": 365,
+      "plannerKb": 272,
+      "runningKb": 7,
+      "storedRanges": 10470,
+      "previewMs": 706,
+      "previewMemory": {
+        "peakRssMb": 595.3,
+        "rssDeltaMb": 23.7,
+        "heapDeltaMb": 73
+      },
+      "applyMs": 5688,
+      "applyMemory": {
+        "peakRssMb": 595.3,
+        "rssDeltaMb": 0,
+        "heapDeltaMb": 25.4
+      },
+      "exportMs": 945,
+      "exportKb": [115, 9],
+      "exportMemory": {
+        "peakRssMb": 535.9,
+        "rssDeltaMb": 21.5,
+        "heapDeltaMb": 80.9
+      },
+      "stateReadIdle": {
+        "medianMs": 272,
+        "maxMs": 312
+      },
+      "stateReadDuringApply": {
+        "medianMs": 248,
+        "maxMs": 249
+      }
+    }
+  ]
+}

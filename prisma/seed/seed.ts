@@ -62,6 +62,8 @@ async function main() {
     await db.$transaction(
       async (tx) => {
         if (reset) {
+          await tx.snapshot.deleteMany();
+          await tx.import.deleteMany();
           await tx.allocation.deleteMany();
           await tx.teamMember.deleteMany();
           await tx.team.deleteMany();

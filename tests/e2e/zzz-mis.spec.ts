@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import ExcelJS from 'exceljs';
 import { expect, test, type Page } from '@playwright/test';
 import { generateSyntheticMis } from '../support/synthetic-mis';
@@ -9,7 +10,7 @@ import { ADMIN, signIn, watchConsole } from './support';
 const DIR = process.env.SCREENSHOT_DIR;
 const VIEWER = { email: 'viewer.four@example.test', name: 'Viewer Four' };
 test.describe.configure({ mode: 'serial' });
-test.use({ viewport: { width: 1440, height: 900 } });
+test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: DIR ? 2 : 1 });
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const shot = async (p: Page, name: string) => {
@@ -118,6 +119,14 @@ test('Export for MIS downloads both workbooks from Bookings', async ({ page }) =
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(await dl.path());
     expect(wb.worksheets.length).toBeGreaterThan(0);
+  }
+  if (DIR) {
+    // The report's sample workbooks: the same export API, over the weeks the synthetic import planned.
+    for (const which of ['planner', 'running']) {
+      const r = await page.request.get(`/api/mis/export?which=${which}&start=2027-03-08&weeks=6`);
+      expect(r.status()).toBe(200);
+      fs.writeFileSync(`tests/fixtures/synthetic/mis-export-sample/sample-${which}.xlsx`, await r.body());
+    }
   }
   expect(errors).toEqual([]);
 });
