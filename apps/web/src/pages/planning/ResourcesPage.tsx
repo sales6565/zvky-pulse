@@ -148,7 +148,7 @@ export function ResourcesPage() {
           </span>
         </div>
         {list.length ? (
-          <div className="tw" style={{ maxHeight: 'calc(100vh - 280px)' }}>
+          <div className="tw" tabIndex={0} style={{ maxHeight: 'calc(100vh - 280px)' }}>
             <table className="t" data-testid="resources-table">
               <thead>
                 <tr>

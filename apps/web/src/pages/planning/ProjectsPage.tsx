@@ -256,7 +256,7 @@ export function ProjectsPage() {
           </select>
         </div>
         {list.length ? (
-          <div className="tw" style={{ maxHeight: 'calc(100vh - 320px)' }}>
+          <div className="tw" tabIndex={0} style={{ maxHeight: 'calc(100vh - 320px)' }}>
             <table className="t" data-testid="projects-table">
               <thead>
                 <tr>

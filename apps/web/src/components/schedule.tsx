@@ -589,7 +589,7 @@ export function Timeline(o: TimelineProps) {
       style={{ ['--tlnw' as string]: `${NW}px` }}
       data-testid={o.testId}
     >
-      <div className="tlx-scroll" ref={scroll}>
+      <div className="tlx-scroll" ref={scroll} tabIndex={0} role="region" aria-label="Timeline">
         <div className="tlx-in" style={{ width: NW + W }}>
           <div className="tlx-head">
             <div className="tlx-corner">{o.compact ? '' : mode === 'leave' ? 'Person' : 'Resource'}</div>

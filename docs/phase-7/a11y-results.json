@@ -1,0 +1,82 @@
+[
+  {
+    "screen": "/bookings",
+    "mode": "desktop-light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "screen": "/reports?tab=exec",
+    "mode": "desktop-light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 16,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "screen": "/admin/users",
+    "mode": "desktop-light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "screen": "/admin/audit",
+    "mode": "desktop-light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 2,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "screen": "/reports?tab=exec",
+    "mode": "desktop-dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 16,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "screen": "/settings",
+    "mode": "desktop-dark",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "screen": "/bookings",
+    "mode": "tablet-light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "screen": "/reports?tab=exec",
+    "mode": "tablet-light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 16,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "screen": "/admin/users",
+    "mode": "tablet-light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+    "screen": "/admin/audit",
+    "mode": "tablet-light",
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 4,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+  }
+]

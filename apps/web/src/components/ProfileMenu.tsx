@@ -35,13 +35,15 @@ export function ProfileMenu() {
       <button
         ref={btn}
         className="who"
-        aria-label="Account menu"
+        title="Account menu"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         data-testid="profile-button"
       >
-        <span className="avatar">{initials(me.user.name)}</span>
+        <span className="avatar" aria-hidden="true">
+          {initials(me.user.name)}
+        </span>
         <span className="wn small">
           {me.user.name.split(' ')[0]} · <span className="muted">{ROLE_LABEL[me.user.role]}</span>
         </span>

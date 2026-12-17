@@ -261,7 +261,7 @@ export function AuditPage() {
             <b>No entries</b>Nothing matches these filters.
           </div>
         ) : (
-          <div className="tw">
+          <div className="tw" tabIndex={0}>
             <table className="t" data-testid="audit-table">
               <thead>
                 <tr>
@@ -279,7 +279,16 @@ export function AuditPage() {
                     <tr
                       className="click"
                       onClick={() => setOpen(open === e.id ? null : e.id)}
-                      aria-expanded={open === e.id}
+                      // Keyboard: Tab to the row, Enter or Space opens the details (aria-expanded is not valid
+                      // on a table row, so the state is given in the title).
+                      tabIndex={0}
+                      onKeyDown={(k) => {
+                        if (k.key === 'Enter' || k.key === ' ') {
+                          k.preventDefault();
+                          setOpen(open === e.id ? null : e.id);
+                        }
+                      }}
+                      title={open === e.id ? 'Hide details' : 'Show details'}
                     >
                       <td className="small nowrap">{when(e.at)}</td>
                       <td className="small">{e.byName}</td>

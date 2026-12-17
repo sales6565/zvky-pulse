@@ -57,7 +57,7 @@ export function UsersPage() {
         {loading ? <div className="muted small">Loading users…</div> : null}
         {error ? <div className="note warn">{error}</div> : null}
         {data ? (
-          <div className="tw">
+          <div className="tw" tabIndex={0}>
             <table className="t" data-testid="users-table">
               <thead>
                 <tr>

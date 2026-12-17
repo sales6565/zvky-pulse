@@ -120,7 +120,7 @@ export function AuditTable({ entries, showTarget = true }: { entries: AuditEntry
       </div>
     );
   return (
-    <div className="tw">
+    <div className="tw" tabIndex={0}>
       <table className="t" data-testid="audit-table">
         <thead>
           <tr>

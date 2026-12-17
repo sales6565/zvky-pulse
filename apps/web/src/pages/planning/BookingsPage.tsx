@@ -182,7 +182,7 @@ export function BookingsPage() {
             {count}
             <Legend />
           </div>
-          <div className="bk-scroll">
+          <div className="bk-scroll" tabIndex={0} role="region" aria-label="Booking grid">
             <table className="t" data-testid="bk-day">
               <thead>
                 <tr>
@@ -312,7 +312,7 @@ export function BookingsPage() {
             {count}
             <Legend />
           </div>
-          <div className="bk-scroll">
+          <div className="bk-scroll" tabIndex={0} role="region" aria-label="Booking grid">
             <table className={`cal ${wk ? 'week' : 'month'}`} data-testid="bk-cal">
               <thead>
                 <tr>

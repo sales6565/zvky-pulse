@@ -959,3 +959,6 @@ table.t tr.click:hover td,.bk-scroll table.t tr.click:hover td.sticky-c{backgrou
 .tut-b kbd{display:inline-block;min-width:18px;padding:0 5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;font:600 12px var(--f-mono,monospace);text-align:center;background:var(--surface-2)}
 .tut details.x summary .tag{margin-left:auto}
 @media (max-width:820px){.set-row{grid-template-columns:1fr}.set-grid{grid-template-columns:1fr}}
+/* Phase 7 (accessibility): the executive report pages are white "paper" in both themes, so they keep the light
+   ink and line tokens — in dark mode the dark-theme greys made muted text unreadable on white (contrast < 3:1). */
+.rep-page{--canvas:#F3F4F6;--surface:#FFFFFF;--surface-2:#F7F8FA;--sunk:#EDEFF2;--ink:#161B26;--ink-2:#394254;--ink-3:#5F6879;--line:#E3E6EB;--line-2:#CED3DB;--accent:#8E1216;--accent-ink:#8E1216;color-scheme:light}

@@ -216,7 +216,7 @@ function IdleAnalysis({ c }: { c: Calc }) {
             <h2>Who has been idle</h2>
             <span className="count-pill">{d.per.length}</span>
           </div>
-          <div className="tw" style={{ maxHeight: 420 }}>
+          <div className="tw" tabIndex={0} style={{ maxHeight: 420 }}>
             <table className="t">
               <thead>
                 <tr>

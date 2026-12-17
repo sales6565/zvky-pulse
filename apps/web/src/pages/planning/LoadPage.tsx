@@ -370,7 +370,7 @@ function CrewLoad({ c, anim, u, setU }: { c: Calc; anim: boolean; u: U; setU: (p
             {fmt(a)} – {fmt(b, { y: 1 })} · {plural(rows.length, word)}
           </span>
         </div>
-        <div className="tw" style={{ maxHeight: 'calc(100vh - 360px)' }}>
+        <div className="tw" tabIndex={0} style={{ maxHeight: 'calc(100vh - 360px)' }}>
           <table className="t load-t" data-testid="crew-load">
             <thead>
               <tr>

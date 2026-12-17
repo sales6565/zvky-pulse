@@ -348,7 +348,7 @@ export function LeavePage() {
             {plural(list.length, 'entry', 'entries')}
           </span>
         </div>
-        <div className="tw" style={{ maxHeight: 'calc(100vh - 330px)' }}>
+        <div className="tw" tabIndex={0} style={{ maxHeight: 'calc(100vh - 330px)' }}>
           <table className="t" data-testid="leave-list">
             <thead>
               <tr>

@@ -86,6 +86,7 @@ export function SettingsPage() {
           </span>
           <span>Dashboard chart style</span>
           <select
+            aria-label="Dashboard chart style"
             value={p.chartStyle ?? 'weekly'}
             onChange={(e) => setPreferences({ chartStyle: e.target.value as (typeof GSTYLES)[number][0] })}
             data-testid="set-chart"

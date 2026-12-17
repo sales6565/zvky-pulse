@@ -195,7 +195,7 @@ export function ResourcePage() {
             )}
           </div>
           {allocs.length ? (
-            <div className="tw">
+            <div className="tw" tabIndex={0}>
               <table className="t" data-testid="resource-bookings">
                 <thead>
                   <tr>

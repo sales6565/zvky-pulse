@@ -619,7 +619,7 @@ function Preview({
             <h2 className="warnmark">⚠ Pulse changes that disagree with MIS</h2>
             <span className="muted small">By default, the Pulse change is kept.</span>
           </div>
-          <div className="tw">
+          <div className="tw" tabIndex={0}>
             <table className="t">
               <thead>
                 <tr>
@@ -896,7 +896,7 @@ function History({
           <b>No imports yet.</b>The first applied import creates the first snapshot.
         </div>
       ) : (
-        <div className="tw">
+        <div className="tw" tabIndex={0}>
           <table className="t">
             <thead>
               <tr>

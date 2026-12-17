@@ -24,7 +24,7 @@ export function Header({ onToggleNav }: { onToggleNav: () => void }) {
       <button className="ibtn menu-btn" onClick={onToggleNav} aria-label="Open navigation">
         <Icon name="menu" />
       </button>
-      <Link className="brand" to="/dashboard" aria-label="ZVKY Pulse home">
+      <Link className="brand" to="/dashboard" title="Home">
         <img className="picon" src={icon} alt="" />
         <span>
           <span className="pname">Pulse</span>
