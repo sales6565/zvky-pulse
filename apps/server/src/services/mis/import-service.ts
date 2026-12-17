@@ -26,6 +26,7 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { writeAudit } from '../audit.js';
 import { studioToday } from '../booking-plan.js';
 import { auditActor, bumpDataVersion, getSetting, inTx, toDate, toIso, type Actor } from '../common.js';
+import { ensureListRows } from '../master.js';
 import { fingerprint, loadEngineState, MERGE_SETTINGS, type EngineState } from './engine-state.js';
 import { persistImport } from './persist.js';
 import {
@@ -510,6 +511,7 @@ export async function applyMisImport(deps: MisDeps, actor: Actor, id: number, bo
   try {
     needImport(actor);
     await expireOld(deps.db, now);
+    await ensureListRows(deps.db, MERGE_SETTINGS);
     const result = await inTx(deps.db, async (tx) => {
       // Lock order: people, projects, clients, settings, holidays — then the import row.
       await tx.$queryRaw`SELECT id FROM resources ORDER BY id FOR UPDATE`;

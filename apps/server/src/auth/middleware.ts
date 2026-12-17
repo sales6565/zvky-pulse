@@ -48,11 +48,12 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
 };
 
 export function requirePermission(...perms: Permission[]): RequestHandler {
-  return (req, _res, next) => {
-    if (!req.auth) return requireAuth(req, _res, next);
+  return (req, res, next) => {
+    if (!req.auth) return requireAuth(req, res, next);
     const missing = perms.find((p) => !req.auth!.access.permissions.has(p));
     if (missing) {
       req.log?.warn({ permission: missing }, 'permission denied');
+      res.locals.deniedPermission = missing;
       return next(new AppError(403, 'FORBIDDEN', 'You don’t have permission to do this.'));
     }
     next();

@@ -72,6 +72,27 @@ type AllocationRow = {
   createdBy?: string | null;
 };
 
+/** The allocation columns rowToRange reads (plus resourceId for grouping) — use as a Prisma `select`. */
+export const RANGE_COLUMNS = {
+  id: true,
+  resourceId: true,
+  s: true,
+  e: true,
+  t: true,
+  clientId: true,
+  projectId: true,
+  autoMapped: true,
+  mappingSource: true,
+  label: true,
+  leaveType: true,
+  note: true,
+  pct: true,
+  src: true,
+  overrideBy: true,
+  overrideAt: true,
+  overrideReason: true,
+} as const;
+
 /** Database row → engine range (prototype field names). */
 export function rowToRange(a: AllocationRow): Range {
   const r: Range = { id: a.id, s: toIso(a.s)!, e: toIso(a.e)!, t: a.t };

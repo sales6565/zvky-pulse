@@ -79,12 +79,8 @@ export async function getOrgSettings(db: Db) {
   };
 }
 
-export async function updateOrgSetting(
-  db: Db,
-  actor: Actor,
-  key: string,
-  input: { version: number; value: unknown },
-) {
+/** Refuse (and audit) a settings change by someone without settings.manage — checked before any validation. */
+export async function assertCanManageSettings(db: Db, actor: Actor, key: string): Promise<void> {
   if (!actor.access.permissions.has('settings.manage')) {
     await writeAudit(db, {
       actor: auditActor(actor),
@@ -96,10 +92,26 @@ export async function updateOrgSetting(
     }).catch(() => undefined);
     throw new AppError(403, 'FORBIDDEN', 'You don’t have permission to change application settings.');
   }
+}
+
+export async function updateOrgSetting(
+  db: Db,
+  actor: Actor,
+  key: string,
+  input: { version: number; value: unknown },
+) {
+  await assertCanManageSettings(db, actor, key);
   if (!isKey(key)) throw new AppError(404, 'NOT_FOUND', 'That setting cannot be changed here.');
   const parsed = ORG_SETTINGS[key].schema.safeParse(input.value);
   if (!parsed.success) throw invalid(parsed.error.issues[0]?.message ?? 'The value is not valid.');
   const value = parsed.data as Prisma.InputJsonValue;
+  // A setting never changed before has no row, and FOR UPDATE on a missing row locks nothing: two first-time
+  // saves with version 0 would both succeed (last save wins, X12). Make sure the row exists first, holding the
+  // default value at version 0 (equivalent to "no row"), in its own statement so the lock below always has a row.
+  await db.setting.createMany({
+    data: [{ key, value: ORG_SETTINGS[key].fallback as Prisma.InputJsonValue, version: 0 }],
+    skipDuplicates: true,
+  });
   return inTx(db, async (tx) => {
     const [row] = await tx.$queryRaw<{ version: number }[]>`
       SELECT version FROM settings WHERE \`key\` = ${key} FOR UPDATE`;

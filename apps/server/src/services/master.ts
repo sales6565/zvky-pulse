@@ -3,7 +3,7 @@
  * Clients and projects are never hard-deleted (X2): projects are closed, archived and reopened; clients archived.
  * Clients are never merged automatically (B-28). Reserved status colours are refused (prototype rule).
  */
-import { clean, compact, key, slug } from '@pulse/core';
+import { clean, compact, defaultSettings, key, slug } from '@pulse/core';
 import {
   canEditProject,
   LIST_KEYS,
@@ -495,13 +495,29 @@ export async function entityHistory(db: Db, entityType: 'client' | 'project', id
 
 // ------------------------------------------------------------------------------------------------ lists
 
+// The value a list has while no settings row exists — the engine defaults, exactly what every screen shows then
+// (services/state.ts). Phase 7 fix: this used to be [] for the engine lists, so the first change on a fresh
+// database dropped the default entries (e.g. the two default departments).
+const ENGINE_DEFAULT = defaultSettings();
 const LIST_DEFAULT: Record<ListKey, string[]> = {
-  software: [],
-  levels: [],
-  departments: [],
-  disciplines: [],
+  software: ENGINE_DEFAULT.software,
+  levels: ENGINE_DEFAULT.levels,
+  departments: ENGINE_DEFAULT.departments,
+  disciplines: ENGINE_DEFAULT.disciplines,
   proficiencyLevels: ['Beginner', 'Intermediate', 'Advanced', 'Expert'],
 };
+
+/**
+ * Make sure the settings rows of these lists exist (default value, version 0 — the same as "no row"), so that
+ * `SELECT … FOR UPDATE` always has a row to lock. Without it two first-time changes could both pass the version
+ * check (Phase 7 finding). Runs outside the caller's transaction; duplicates are ignored.
+ */
+export async function ensureListRows(db: Db, keys: readonly string[]) {
+  const data = keys
+    .filter((k): k is ListKey => k in LIST_DEFAULT)
+    .map((k) => ({ key: k, value: LIST_DEFAULT[k].slice(), version: 0 }));
+  if (data.length) await db.setting.createMany({ data, skipDuplicates: true });
+}
 
 /** How many resources use a list entry (removal is refused while it is in use — prototype rule). */
 async function usage(tx: Tx, k: ListKey, v: string): Promise<string[]> {
@@ -534,6 +550,7 @@ async function usage(tx: Tx, k: ListKey, v: string): Promise<string[]> {
 export async function changeList(db: Db, actor: Actor, k: string, c: ListChange) {
   if (!(LIST_KEYS as readonly string[]).includes(k)) throw notFound('Unknown list.');
   const listKey = k as ListKey;
+  await ensureListRows(db, [listKey]);
   return inTx(db, async (tx) => {
     await tx.$queryRaw`SELECT \`key\` FROM settings WHERE \`key\` = ${listKey} FOR UPDATE`;
     const row = await tx.setting.findUnique({ where: { key: listKey } });

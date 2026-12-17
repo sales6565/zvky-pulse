@@ -7,7 +7,7 @@
 import { addDays, defaultSettings, type Range } from '@pulse/core';
 import type { Db } from '../db.js';
 import type { Access } from '../auth/subject.js';
-import { rowToRange, toIso } from './common.js';
+import { RANGE_COLUMNS, rowToRange, toIso } from './common.js';
 import { clientView, projectView } from './master.js';
 import { resourceView } from './resources.js';
 import { studioToday } from './booking-plan.js';
@@ -36,6 +36,8 @@ export async function getState(db: Db, access: Access, now: Date = new Date()) {
       }),
       db.allocation.findMany({
         where: { e: { gte: new Date(historyFrom + 'T00:00:00Z') } },
+        // Only the columns the screens use (Phase 7: halves the cost of the largest query on this endpoint).
+        select: RANGE_COLUMNS,
         orderBy: [{ resourceId: 'asc' }, { seq: 'asc' }],
       }),
       db.team.findMany({ where: { archivedAt: null }, orderBy: { name: 'asc' } }),
@@ -87,4 +89,47 @@ export async function getState(db: Db, access: Access, now: Date = new Date()) {
     teams: teams.map((t) => ({ id: t.id, name: t.name, kind: t.kind })),
     users,
   };
+}
+
+/**
+ * Phase 7 (load test): every open planning screen reloads the whole studio after each change, so identical
+ * requests arrive together. The serialised response is cached in memory under a fingerprint of everything it
+ * is built from — the data version, the studio date, and the row count and latest change time of every table
+ * read above — so any change to those tables produces a new key, whether or not the writer bumped the data
+ * version. One cheap aggregate query per request replaces the full read when nothing changed.
+ * Only two variants exist (with or without the user list), so the cache holds at most a handful of entries.
+ */
+const stateCache = new Map<string, string>();
+const CACHE_MAX = 4;
+
+async function stateFingerprint(db: Db): Promise<string> {
+  const agg = (t: string, col = 'updated_at') =>
+    `(SELECT CONCAT(COUNT(*), ':', IFNULL(MAX(${col}), '')) FROM ${t})`;
+  const [row] = await db.$queryRawUnsafe<{ fp: string }[]>(
+    `SELECT CONCAT_WS('|',
+       IFNULL((SELECT value FROM meta WHERE \`key\` = 'data_version'), ''),
+       ${agg('settings')}, ${agg('holidays')}, ${agg('resources')}, ${agg('clients')}, ${agg('projects')},
+       ${agg('allocations')}, ${agg('users')}, ${agg('team_members', 'added_at')},
+       (SELECT CONCAT(COUNT(*), ':', IFNULL(MAX(created_at), ''), ':', IFNULL(MAX(archived_at), '')) FROM teams),
+       (SELECT COUNT(*) FROM project_owners)) AS fp`,
+  );
+  return row?.fp ?? '';
+}
+
+export async function getStateJson(db: Db, access: Access, now: Date = new Date()): Promise<string> {
+  const canLink = access.permissions.has('clients_projects.edit') || access.permissions.has('users.manage');
+  const tzRow = await db.setting.findUnique({ where: { key: 'studioTimeZone' } });
+  const tz = typeof tzRow?.value === 'string' ? tzRow.value : 'Asia/Kolkata';
+  const key = `${canLink ? 1 : 0}|${studioToday(tz, now)}|${await stateFingerprint(db)}`;
+  const hit = stateCache.get(key);
+  if (hit !== undefined) return hit;
+  const json = JSON.stringify(await getState(db, access, now));
+  if (stateCache.size >= CACHE_MAX) stateCache.delete(stateCache.keys().next().value!);
+  stateCache.set(key, json);
+  return json;
+}
+
+/** Tests only. */
+export function clearStateCache(): void {
+  stateCache.clear();
 }

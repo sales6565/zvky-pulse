@@ -56,6 +56,12 @@ const schema = z
     MIS_UNCOMPRESSED_MAX_MB: z.coerce.number().positive().max(1000).default(150),
     MIS_MAX_ZIP_ENTRIES: z.coerce.number().int().positive().max(100000).default(3000),
     MIS_MAX_CELLS: z.coerce.number().int().positive().max(20000000).default(2000000),
+    /** Longest a single request may take before Node closes it (Phase 7). Imports of large workbooks fit well inside. */
+    REQUEST_TIMEOUT_SECONDS: z.coerce.number().int().min(10).max(600).default(120),
+    /** Requests slower than this are logged as "slow request" (warn). */
+    SLOW_REQUEST_MS: z.coerce.number().int().min(100).max(600000).default(2000),
+    /** How often runtime statistics (memory, event-loop delay, DB pool) are logged; 0 = never. */
+    MONITOR_INTERVAL_MINUTES: z.coerce.number().int().min(0).max(1440).default(15),
     /** Directory with the built web app; defaults to apps/web/dist next to this package. */
     WEB_DIST_DIR: z.string().optional(),
   })

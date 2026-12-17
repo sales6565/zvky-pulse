@@ -27,6 +27,7 @@ import { meRouter } from './routes/me.js';
 import { planningRouter } from './routes/planning.js';
 import { misRouter, UPLOAD_PATHS } from './routes/mis.js';
 import { reportsRouter } from './routes/reports.js';
+import { routeLabel } from './services/refusal-audit.js';
 
 export interface AppDeps {
   config: Config;
@@ -94,6 +95,17 @@ export function createApp({
       },
     }),
   );
+
+  // Slow-request log (route pattern only: no ids, no query strings, no bodies).
+  app.use((req, res, next) => {
+    const t0 = process.hrtime.bigint();
+    res.on('finish', () => {
+      const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+      if (ms >= config.SLOW_REQUEST_MS)
+        req.log?.warn({ route: routeLabel(req), status: res.statusCode, ms: Math.round(ms) }, 'slow request');
+    });
+    next();
+  });
 
   // MIS upload routes parse their (larger) bodies themselves, after sign-in, CSRF and the permission check.
   const json1mb = express.json({ limit: '1mb', strict: true });
@@ -187,6 +199,6 @@ export function createApp({
     });
   }
 
-  app.use(errorHandler);
+  app.use(errorHandler(db));
   return app;
 }

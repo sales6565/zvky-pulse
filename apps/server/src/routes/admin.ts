@@ -266,6 +266,8 @@ export function adminRouter(deps: { db: Db }): Router {
     '/admin/settings/:key',
     requireAuth,
     ah(async (req, res) => {
+      // Permission first, so a refused caller learns nothing about which keys or values are valid.
+      await orgSettings.assertCanManageSettings(db, actor(req), String(req.params.key));
       const key = z
         .string()
         .regex(/^[A-Za-z]{1,64}$/)

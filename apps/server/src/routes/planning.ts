@@ -37,7 +37,7 @@ import * as bookings from '../services/bookings.js';
 import * as holidays from '../services/holidays.js';
 import * as master from '../services/master.js';
 import * as resources from '../services/resources.js';
-import { getState } from '../services/state.js';
+import { getStateJson } from '../services/state.js';
 import type { Actor } from '../services/common.js';
 
 const entityId = z.string().regex(/^[a-z]-[a-z0-9-]{1,93}$/);
@@ -80,7 +80,9 @@ export function planningRouter(deps: { db: Db; now?: () => Date }): Router {
   r.get(
     '/state',
     view,
-    ah(async (req, res) => res.json(await getState(db, req.auth!.access, deps.now?.()))),
+    ah(async (req, res) => {
+      res.type('application/json').send(await getStateJson(db, req.auth!.access, deps.now?.()));
+    }),
   );
 
   // ---- resources

@@ -40,7 +40,23 @@ export function sanitize(v: unknown): string | null {
   return s.length > MAX ? s.slice(0, MAX - 1) + '…' : s;
 }
 
+/**
+ * Request ids whose refusal a service has already audited, so the route-level refusal audit
+ * (services/refusal-audit.ts) does not write a second row for the same request.
+ */
+const deniedAudited = new Set<string>();
+export function takeDeniedAudited(requestId: string): boolean {
+  return deniedAudited.delete(requestId);
+}
+export function clearDeniedAudited(): void {
+  deniedAudited.clear();
+}
+
 export async function writeAudit(tx: Tx, e: AuditEvent): Promise<void> {
+  if (e.outcome === 'denied' && e.requestId) {
+    if (deniedAudited.size >= 5000) deniedAudited.clear();
+    deniedAudited.add(e.requestId);
+  }
   await tx.activityLog.create({
     data: {
       userId: e.actor.id,
