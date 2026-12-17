@@ -52,6 +52,7 @@ export function DashboardPage() {
   const iso = c.date;
   const off = !isWorkIso(c, iso);
   const inDept = (r: { dept: string }) => !u.dept || r.dept === u.dept;
+  const dq = u.dept ? `&dept=${encodeURIComponent(u.dept)}` : '';
   const av = availSoon(c).filter((x) => inDept(x.r));
   const lv = upcomingLeave(c).filter((x) => inDept(x.r));
   const at = attention(c);
@@ -94,6 +95,7 @@ export function DashboardPage() {
             value={u.dept}
             onChange={(e) => setU({ dept: e.target.value })}
             aria-label="Department"
+            data-testid="dash-dept"
           >
             <option value="">All departments</option>
             {depts(c).map((d) => (
@@ -120,12 +122,14 @@ export function DashboardPage() {
         />
       </div>
       <div className="scards" data-testid="dash-cards">
+        {/* P-27 (owner, 2026-12-17): every drill-down shows exactly the population its card counts, under the
+            same date and department filter. Booked = client + internal work. */}
         {card('total', f.total, 'Total resources', '/resources', 'People who have joined', 'card-total')}
         {card(
           'booked',
           f.booked,
           'Resources Booked',
-          '/bookings?v=day&s=booked',
+          `/bookings?v=day&s=booked${dq}`,
           `${f.pctBooked}% of the studio`,
           'card-booked',
         )}
@@ -133,11 +137,18 @@ export function DashboardPage() {
           'idle',
           f.idle,
           'Resources Idle',
-          '/bookings?v=day&s=idle',
+          `/bookings?v=day&s=idle${dq}`,
           f.idle ? 'Available for projects' : 'Everyone is busy',
           'card-idle',
         )}
-        {card('training', f.training, 'Training', '/bookings?v=day&s=training', undefined, 'card-training')}
+        {card(
+          'training',
+          f.training,
+          'Training',
+          `/bookings?v=day&s=training${dq}`,
+          undefined,
+          'card-training',
+        )}
         {card(
           'leave',
           f.leave,

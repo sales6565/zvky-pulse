@@ -28,13 +28,37 @@ test('dashboard: cards reconcile with the total and open the matching booking vi
   expect(parts.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(total);
   await expect(page.getByTestId('studio-graph')).toBeVisible();
   await expect(page.getByTestId('dash-capacity')).toBeVisible();
+  // P-27 (owner, 2026-12-17): each card's drill-down lists exactly the people the card counts.
   await page.getByTestId('card-booked').click();
   await expect(page).toHaveURL(/\/bookings/);
   await expect(page.getByTestId('bk-day')).toBeVisible();
-  // As in the prototype, the card counts client + internal work while the link filters "Resources booked"
-  // (client work); adding the Internal chip reconciles the two (P-27).
-  await page.getByTestId('chip-internal').click();
   await expect(page.getByTestId('bk-count')).toContainText(new RegExp(`^${parts[0]} (person|people)`));
+  await expect(page.getByTestId('chip-work')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('chip-internal')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('dashboard: Booked, Idle and Training drill-downs reconcile under a department filter (P-27)', async ({
+  page,
+}) => {
+  const errors = watchConsole(page);
+  await signIn(page, ADMIN);
+  await setDate(page, DAY);
+  const dept = page.getByTestId('dash-dept');
+  await expect(dept.locator('option').nth(1)).toBeAttached();
+  const options = (await dept.locator('option').allTextContents()).filter((o) => o && !/all/i.test(o));
+  expect(options.length).toBeGreaterThan(0);
+  for (const d of [options[0]!, '']) {
+    for (const card of ['card-booked', 'card-idle', 'card-training']) {
+      await page.goto('/dashboard');
+      await setDate(page, DAY);
+      await page.getByTestId('dash-dept').selectOption(d ? { label: d } : { index: 0 });
+      const n = await num(page, card);
+      await page.getByTestId(card).click();
+      await expect(page.getByTestId('bk-day')).toBeVisible();
+      await expect(page.getByTestId('bk-count')).toContainText(new RegExp(`^${n} (person|people)`));
+    }
+  }
   expect(errors).toEqual([]);
 });
 

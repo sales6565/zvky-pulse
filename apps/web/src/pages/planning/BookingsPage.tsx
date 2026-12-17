@@ -90,10 +90,14 @@ export function BookingsPage() {
   useEffect(() => {
     const v = qs.get('v') as BkView | null;
     const s = qs.get('s');
+    const dept = qs.get('dept');
     if (!v && s == null) return;
+    // P-27: "booked" is client work plus internal work, exactly as the dashboard card counts it.
     setU({
       ...(v && VIEWS.some(([k]) => k === v) ? { v } : {}),
-      ...(s != null ? { st: s ? [s === 'booked' ? 'work' : s] : [] } : {}),
+      ...(s != null ? { st: s ? (s === 'booked' ? ['work', 'internal'] : [s]) : [] } : {}),
+      ...(s != null ? { dept: dept ?? '' } : {}),
+      ...(s != null ? { client: '', proj: '', role: '', q: '' } : {}),
     });
     setQs({}, { replace: true });
   }, [qs, setQs, setU]);
