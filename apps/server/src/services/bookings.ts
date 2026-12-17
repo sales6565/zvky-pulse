@@ -193,7 +193,11 @@ async function proposal(tx: Tx, w: What, original: Range | null, by: string): Pr
     if (!original || original.p !== w.projectId) {
       const p = await openProject(tx, w.projectId);
       r.c = p.clientId;
-    } else r.c = original.c;
+      r.mp = 'manual'; // P-45: a person chose this project
+    } else {
+      r.c = original.c;
+      r.mp = original.mp ?? 'review'; // unchanged project keeps its provenance; confirming is explicit
+    }
     r.p = w.projectId;
   } else if (w.kind === 'client') {
     // B-01: client-level bookings are historical only — kept when editing one, never created.
@@ -509,14 +513,18 @@ export async function mapBooking(
       checkVersion(p, b.allocVersion);
       const a = p.list.find((r) => r.id === id);
       if (!a) throw notFound('Booking not found.');
-      if (a.t !== 'client' || a.p) throw invalid('Only client-level bookings can be assigned to a project.');
+      // P-45: client-level bookings, and bookings whose project is flagged for review, can be assigned/confirmed.
+      if (a.t !== 'client' || (a.p && a.mp !== 'review'))
+        throw invalid(
+          'Only client-level bookings, or bookings whose project needs review, can be assigned to a project.',
+        );
       const proj = await openProject(tx, b.projectId);
       if (proj.clientId !== a.c) throw invalid('The project belongs to a different client.');
       const s = b.s < a.s ? a.s : b.s;
       const e = b.e > a.e ? a.e : b.e;
       if (e < s) throw invalid('Pick dates inside the booking.');
       const parts = splitRange(a, s, e, () => newId('a')).map((x) =>
-        x.s === s && x.e === e ? { ...x, p: b.projectId, auto: false } : x,
+        x.s === s && x.e === e ? { ...x, p: b.projectId, auto: false, mp: 'manual' } : x,
       );
       const after = normalizeRanges(p_without(p.list, id).concat(parts));
       return finish(tx, actor, pol, {
@@ -527,7 +535,13 @@ export async function mapBooking(
         confirm: b.confirm,
         reason: b.reason,
         dryRun: b.dryRun,
-        detail: { bookingId: id, projectId: b.projectId, s, e },
+        detail: {
+          bookingId: id,
+          projectId: b.projectId,
+          s,
+          e,
+          ...(a.p ? { previousProjectId: a.p, previousProvenance: 'review' } : {}),
+        },
       });
     });
   return guarded(deps.db, actor, 'booking.map', run, {

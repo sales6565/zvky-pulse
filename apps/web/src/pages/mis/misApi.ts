@@ -26,6 +26,26 @@ export interface ImportDecisions {
   conflicts?: Record<string, 'keep' | 'mis'>;
   keepOpen?: string[];
   keepActive?: string[];
+  /** P-35: closing projects missing from the Running List needs this explicit confirmation. */
+  confirmCloseProjects?: boolean;
+  /** P-44: weekdays the planner only suggests as holidays; added as holidays only when listed here. */
+  confirmHolidays?: string[];
+}
+export interface AmbiguousHoliday {
+  d: string;
+  reason: 'blank' | 'allIdle';
+  label: string;
+  confirmed: boolean;
+}
+export interface MappingSuggestion {
+  resource: string;
+  name: string;
+  client: string;
+  clientName: string;
+  project: string;
+  projectName: string;
+  s: string;
+  e: string;
 }
 export interface ImportPreview {
   id: number;
@@ -41,7 +61,17 @@ export interface ImportPreview {
   protectedFields: (Named & { field: string; pulse: unknown; mis: unknown })[];
   newClients: string[];
   newProjects: Named[];
-  closedProjects: (Named & { kept: boolean })[];
+  closedProjects: (Named & {
+    kept: boolean;
+    status: string;
+    producer: string;
+    coProducers: string[];
+    bookings: number;
+    people: number;
+    currentOrFutureBookings: number;
+  })[];
+  ambiguousHolidays: AmbiguousHoliday[];
+  mapping: { carried: number; unmapped: number; inferredRemoved: number; suggestions: MappingSuggestion[] };
   reopenedProjects: Named[];
   ownerChanges: (Named & { field: string; from: string; to: string })[];
   changedAlloc: Named[];

@@ -23,7 +23,8 @@ import {
 import { Icon } from '../../icons';
 import { personToday, useStudio, type ProjectView, type ResourceView } from '../../data/studio';
 import { AuditTable, useFetch } from '../admin/common';
-import { AllocateDrawer, MapModal, type AllocateInit } from './AllocateDrawer';
+import { AllocateDrawer, MapModal, MappingTag, type AllocateInit } from './AllocateDrawer';
+import { needsMapping } from '../../lib/calc';
 import { usePlanning } from './actions';
 import { useLeaveScope } from './LeaveModals';
 import { Timeline } from '../../components/schedule';
@@ -212,6 +213,7 @@ export function ResourcePage() {
                           <>
                             <ClientChip id={x.c} />
                             {x.p && PR(x.p) ? <span className="muted small"> · {PR(x.p)!.name}</span> : null}
+                            <MappingTag r={x} />
                           </>
                         ) : (
                           <span className={`st ${x.t}`}>
@@ -235,9 +237,9 @@ export function ResourcePage() {
                       <td className="nowrap small">{fmt(x.s)}</td>
                       <td className="nowrap small">{fmt(x.e, { y: 1 })}</td>
                       <td className="right nowrap">
-                        {canBook && x.t === 'client' && !x.p && (
+                        {canBook && needsMapping(x) && (
                           <button className="btn sm" onClick={() => setMapping(x)}>
-                            Assign to project
+                            {x.p ? 'Confirm project' : 'Assign to project'}
                           </button>
                         )}{' '}
                         {canBook && (

@@ -22,9 +22,12 @@ import {
 } from '@pulse/shared';
 import { AppError } from '../errors.js';
 
+/** P-45: whether a project mapping is confirmed by a person (manual or carried forward) or awaits review. */
+const confirmedMark = (r: Range) =>
+  r.p ? (r.mp === 'manual' || r.mp === 'carried' ? 'confirmed' : 'review') : '';
 /** What a range means for a day (ids, order and audit fields excluded). */
 const meaning = (r: Range) =>
-  [r.t, r.c ?? '', r.p ?? '', r.l ?? '', r.lt ?? '', r.pct ?? 100, r.note ?? ''].join('|');
+  [r.t, r.c ?? '', r.p ?? '', confirmedMark(r), r.l ?? '', r.lt ?? '', r.pct ?? 100, r.note ?? ''].join('|');
 const full = (r: Range) => `${r.id}#${r.s}#${r.e}#${meaning(r)}`;
 
 /**
@@ -72,6 +75,7 @@ export const toApiRange = (r: Range): BookingRange => {
   if (r.c) o.c = r.c;
   if (r.p) o.p = r.p;
   if (r.auto) o.auto = true;
+  if (r.p && r.mp) o.mp = r.mp as BookingRange['mp'];
   if (r.l) o.l = r.l;
   if (r.lt) o.lt = r.lt;
   if (r.note) o.note = r.note;

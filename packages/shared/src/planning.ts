@@ -301,6 +301,8 @@ export interface BookingRange {
   c?: string;
   p?: string | null;
   auto?: boolean;
+  /** Project provenance (P-45): manual = chosen/confirmed by a person, carried = carried forward by an import from a confirmed mapping, review = set but unconfirmed. */
+  mp?: 'manual' | 'carried' | 'review';
   l?: string;
   lt?: string;
   note?: string;

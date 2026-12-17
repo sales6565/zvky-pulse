@@ -128,6 +128,23 @@ export function horizonOf(s: Pick<StudioState, 'alloc' | 'today'>, date: string)
 
 // ---------------------------------------------------------------- people and labels
 
+/**
+ * P-45 project-mapping provenance of a client booking: `manual` (a person chose the project), `carried` (an import
+ * kept a project a person confirmed earlier), `review` (a project from before provenance was recorded — needs a
+ * person to confirm it) or `unmapped` (client-level, "Assign to project").
+ */
+export function mappingOf(
+  r: Pick<Range, 't' | 'p'> & { mp?: unknown },
+): 'manual' | 'carried' | 'review' | 'unmapped' | null {
+  if (r.t !== 'client') return null;
+  if (!r.p) return 'unmapped';
+  return r.mp === 'manual' || r.mp === 'carried' ? r.mp : 'review';
+}
+/** A booking that needs "Assign to project" or a confirmation of its project. */
+export const needsMapping = (r: Pick<Range, 't' | 'p'> & { mp?: unknown }) => {
+  const m = mappingOf(r);
+  return m === 'unmapped' || m === 'review';
+};
 export const activeRes = (c: Calc) => c.data.resources.filter((r) => r.status !== 'Inactive');
 export const isAnim = (r: Pick<ResourceView, 'primary'>) => /anim/i.test(r.primary || '');
 export const depts = (c: Calc) =>

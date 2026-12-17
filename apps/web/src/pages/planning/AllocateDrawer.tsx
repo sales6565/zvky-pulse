@@ -22,6 +22,7 @@ import {
   useRefLabel,
   type ConfirmChoice,
 } from '../../components/planning';
+import { mappingOf } from '../../lib/calc';
 import { OPEN, useStudio, type ProjectView, type ResourceView } from '../../data/studio';
 
 export interface AllocateInit {
@@ -552,6 +553,24 @@ export function AllocateDrawer({
   );
 }
 
+/** P-45: shows how a client booking got its project (manual / carried forward / needs review / unmapped). */
+export function MappingTag({ r }: { r: Pick<BookingRange, 't' | 'p'> & { mp?: unknown } }) {
+  const m = mappingOf(r);
+  if (!m || m === 'manual') return null;
+  const txt =
+    m === 'carried'
+      ? ['project carried forward', 'An import kept the project a person confirmed for earlier dates']
+      : m === 'review'
+        ? ['project needs review', 'Mapped before Pulse recorded who chose the project — confirm it']
+        : ['assign to project', 'Client-level booking: no project yet. Pulse never guesses one'];
+  return (
+    <span className="tag" title={txt[1]} style={m === 'carried' ? undefined : { color: 'var(--training)' }}>
+      {' '}
+      {txt[0]}
+    </span>
+  );
+}
+
 /** "Assign to project" for a historical client-level booking (B-01, P-11). Only the chosen dates are mapped. */
 export function MapModal({
   rid,
@@ -568,7 +587,9 @@ export function MapModal({
   const { date } = useWorkingDate();
   const c = CL(range.c as string);
   const ps = (data?.projects ?? []).filter((p) => p.clientId === range.c && OPEN(p));
-  const [pid, setPid] = useState(ps[0]?.id ?? '');
+  // P-45: a project that was never confirmed by a person is offered first, to confirm or change.
+  const review = range.p ? ps.find((p) => p.id === range.p) : undefined;
+  const [pid, setPid] = useState(review?.id ?? ps[0]?.id ?? '');
   const [s, setS] = useState(range.s < date && range.e >= date ? date : range.s);
   const [e, setE] = useState(range.e);
   const [busy, setBusy] = useState(false);
@@ -597,7 +618,7 @@ export function MapModal({
   };
   return (
     <Modal
-      title="Assign to a project"
+      title={range.p ? 'Confirm the project' : 'Assign to a project'}
       sub={`${R(rid)?.name ?? ''} · ${c?.name ?? ''} · ${fmt(range.s)} – ${fmt(range.e)}`}
       onClose={onClose}
       footer={
@@ -647,6 +668,13 @@ export function MapModal({
           />
         </label>
       </div>
+      {range.p && (
+        <div className="note small">
+          This booking is on {data?.projects.find((p) => p.id === range.p)?.name ?? 'a project'}, but no
+          person has confirmed that project (it was mapped before Pulse recorded who chose it). Confirm it or
+          pick another.
+        </div>
+      )}
       <div className="small muted">Only the dates you pick are assigned. Nothing is guessed.</div>
       <FormError error={err} onReload={() => void reload().then(onClose)} />
       {plan && (

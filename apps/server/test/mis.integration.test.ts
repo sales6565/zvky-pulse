@@ -354,11 +354,10 @@ describe.skipIf(!TEST_DB)('Phase 5: MIS import, export and reconciliation (Maria
     expect(await audits('mis.import.preview')).toEqual(['failure', 'failure', 'failure']);
   });
 
-  it('keeps a project open when the importer unticks it, and never deactivates people by default', async () => {
+  it('closes projects missing from the Running List only when chosen and confirmed (P-35), never deactivates people by default', async () => {
     const p0 = await preview();
     await api('mis', 'post', `/api/mis/imports/${p0.body.id}/apply`, { decisions: p0.body.decisions });
-    // A project created in Pulse is not in the MIS list → proposed for closing.
-    // An MIS project that is no longer in the running list is proposed for closing (doc 05).
+    // An MIS project that is no longer in the running list is listed (doc 05) but stays open by default (P-35).
     const gone = await db.project.findFirstOrThrow({ orderBy: { id: 'asc' } });
     await db.project.update({ where: { id: gone.id }, data: { matchKey: 'gone|t5' } });
     const extra = await db.resource.create({
@@ -374,21 +373,59 @@ describe.skipIf(!TEST_DB)('Phase 5: MIS import, export and reconciliation (Maria
         edited: {},
       },
     });
+    const bookingsOnGone = await db.allocation.count({ where: { projectId: gone.id } });
     const p = await preview();
-    expect(p.body.closedProjects.map((x: { id: string }) => x.id)).toContain(gone.id);
-    expect(p.body.missingResources.map((x: { id: string }) => x.id)).toContain(extra.id);
-    const decisions = { ...p.body.decisions, keepOpen: [gone.id] };
-    const rp = await api('mis', 'post', `/api/mis/imports/${p.body.id}/preview`, { decisions });
-    expect(rp.body.closedProjects.find((x: { id: string }) => x.id === gone.id).kept).toBe(true);
-    expect(p.body.closedProjects.find((x: { id: string }) => x.id === gone.id).kept).toBe(false);
+    expect(p.body.decisions.closeMissingProjects).toBe(false);
+    const listed = p.body.closedProjects.find((x: { id: string }) => x.id === gone.id);
+    expect(listed).toMatchObject({ kept: true, status: expect.any(String) });
+    expect(listed).toHaveProperty('producer');
+    expect(listed).toHaveProperty('bookings');
+    expect(listed).toHaveProperty('currentOrFutureBookings');
     expect(p.body.missingResources.find((x: { id: string }) => x.id === extra.id).deactivate).toBe(false);
+
+    // Choosing to close without the explicit confirmation is refused and saves nothing.
+    const choose = { ...p.body.decisions, closeMissingProjects: true };
+    const rp = await api('mis', 'post', `/api/mis/imports/${p.body.id}/preview`, { decisions: choose });
+    expect(rp.body.closedProjects.find((x: { id: string }) => x.id === gone.id).kept).toBe(false);
+    const refused = await api('mis', 'post', `/api/mis/imports/${p.body.id}/apply`, {
+      decisions: choose,
+      replaceSnapshot: true,
+    });
+    expect(refused.status).toBe(422);
+    expect(refused.body.error.code).toBe('CONFIRM_REQUIRED');
+    expect((await db.project.findUniqueOrThrow({ where: { id: gone.id } })).status).not.toBe('Closed');
+
+    // Confirmed: the project closes, its bookings stay, and the missing person stays active.
+    const a = await api('mis', 'post', `/api/mis/imports/${p.body.id}/apply`, {
+      decisions: { ...choose, confirmCloseProjects: true },
+      replaceSnapshot: true,
+    });
+    expect(a.status, JSON.stringify(a.body).slice(0, 300)).toBe(200);
+    expect((await db.project.findUniqueOrThrow({ where: { id: gone.id } })).status).toBe('Closed');
+    expect(await db.allocation.count({ where: { projectId: gone.id } })).toBe(bookingsOnGone);
+    expect((await db.resource.findUniqueOrThrow({ where: { id: extra.id } })).status).not.toBe('Inactive');
+  });
+
+  it('a project left unticked stays open even when others are closed (keepOpen)', async () => {
+    const p0 = await preview();
+    await api('mis', 'post', `/api/mis/imports/${p0.body.id}/apply`, { decisions: p0.body.decisions });
+    const [g1, g2] = await db.project.findMany({ orderBy: { id: 'asc' }, take: 2 });
+    await db.project.update({ where: { id: g1!.id }, data: { matchKey: 'gone1|t5' } });
+    await db.project.update({ where: { id: g2!.id }, data: { matchKey: 'gone2|t5' } });
+    const p = await preview();
+    const decisions = {
+      ...p.body.decisions,
+      closeMissingProjects: true,
+      confirmCloseProjects: true,
+      keepOpen: [g1!.id],
+    };
     const a = await api('mis', 'post', `/api/mis/imports/${p.body.id}/apply`, {
       decisions,
       replaceSnapshot: true,
     });
-    expect(a.status).toBe(200);
-    expect((await db.project.findUniqueOrThrow({ where: { id: gone.id } })).status).not.toBe('Closed');
-    expect((await db.resource.findUniqueOrThrow({ where: { id: extra.id } })).status).not.toBe('Inactive');
+    expect(a.status, JSON.stringify(a.body).slice(0, 300)).toBe(200);
+    expect((await db.project.findUniqueOrThrow({ where: { id: g1!.id } })).status).not.toBe('Closed');
+    expect((await db.project.findUniqueOrThrow({ where: { id: g2!.id } })).status).toBe('Closed');
   });
 
   it('exports the MIS planner and running list as safe workbooks', async () => {

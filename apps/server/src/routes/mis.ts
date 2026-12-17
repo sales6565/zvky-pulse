@@ -62,6 +62,13 @@ const File = z.object({ name: z.string().min(1).max(255), data: z.string().min(4
 const Decisions = z
   .object({
     closeMissingProjects: z.boolean().optional(),
+    /** P-35: closing projects missing from the Running List needs this explicit confirmation. */
+    confirmCloseProjects: z.boolean().optional(),
+    /** P-44: ambiguous holidays confirmed by the user (ISO dates). */
+    confirmHolidays: z
+      .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
+      .max(400)
+      .optional(),
     deactivateMissing: z.boolean().optional(),
     conflicts: z.record(z.string().max(300), z.enum(['keep', 'mis'])).optional(),
     keepOpen: z.array(z.string().max(96)).max(5000).optional(),

@@ -416,6 +416,10 @@ model Allocation {
   clientId       String?   @map("client_id") @db.VarChar(96)
   projectId      String?   @map("project_id") @db.VarChar(96)
   autoMapped     Boolean   @default(false) @map("auto_mapped")
+  /// Where the project came from (P-45): manual = a person chose or confirmed it; carried = an import carried a
+  /// confirmed mapping forward; review = a project is set but its provenance cannot be established (flagged,
+  /// never treated as confirmed). Null when there is no project.
+  mappingSource  MappingSource? @map("mapping_source")
   label          String?   @db.VarChar(191)
   leaveType      String?   @map("leave_type") @db.VarChar(64)
   note           String?   @db.VarChar(500)
@@ -471,6 +475,12 @@ model Setting {
 }
 
 // ---------------------------------------------------------------- import, snapshots, audit
+
+enum MappingSource {
+  manual
+  carried
+  review
+}
 
 enum ImportStatus {
   uploaded

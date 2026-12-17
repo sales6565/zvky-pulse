@@ -44,6 +44,7 @@ import {
   workRuns,
   type BkFilter,
   type Calc,
+  needsMapping,
 } from '../lib/calc';
 import { Icon } from '../icons';
 import { useWorkingDate } from './WorkingDate';
@@ -843,18 +844,20 @@ export function CellPopover({
                       <Icon name="edit" /> Edit
                     </button>
                   )}
-              {a.t === 'client' && !a.p && (
+              {needsMapping(a) && (
                 <button
                   className="btn sm"
                   onClick={() => act.map(at.rid, a)}
                   title={
                     editAny
-                      ? 'Assign this client-level booking to a project'
+                      ? a.p
+                        ? 'This project was never confirmed by a person — confirm or change it'
+                        : 'Assign this client-level booking to a project'
                       : 'Only MIS or an administrator can assign historical bookings (P-11)'
                   }
                   disabled={!editAny}
                 >
-                  Assign to project
+                  {a.p ? 'Confirm project' : 'Assign to project'}
                 </button>
               )}
             </div>

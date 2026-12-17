@@ -72,10 +72,17 @@ test('import centre: compare, choose, apply, history', async ({ page }) => {
   await expect(pv).toContainText('30 people');
   await expect(pv).toContainText('snapshot 1 Mar 2027');
   await shot(page, 'import-preview');
-  // Toggling a decision re-plans on the server; the importer can keep a project open.
+  // P-35: missing projects stay open by default; selecting one re-plans on the server and needs confirmation.
   if (await page.getByTestId('imp-closed').count()) {
-    await page.getByTestId('imp-closed').locator('input[type=checkbox]').first().uncheck();
-    await expect(page.getByTestId('imp-closed')).toContainText('stays open');
+    const closed = page.getByTestId('imp-closed');
+    await expect(closed).not.toContainText('will be closed');
+    await closed.locator('input[type=checkbox]').first().check();
+    await expect(closed).toContainText('will be closed');
+    await expect(page.getByTestId('imp-apply')).toBeDisabled();
+    await page.getByTestId('imp-close-confirm').check();
+    await expect(page.getByTestId('imp-apply')).toBeEnabled();
+    await closed.locator('input[type=checkbox]').first().uncheck();
+    await expect(closed).not.toContainText('will be closed');
   }
   await page.getByTestId('imp-deactivate-toggle').check({ force: true });
   await page.getByTestId('imp-deactivate-toggle').uncheck({ force: true });

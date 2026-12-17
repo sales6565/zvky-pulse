@@ -60,6 +60,7 @@ type AllocationRow = {
   clientId: string | null;
   projectId: string | null;
   autoMapped: boolean;
+  mappingSource?: 'manual' | 'carried' | 'review' | null;
   label: string | null;
   leaveType: string | null;
   note: string | null;
@@ -77,6 +78,7 @@ export function rowToRange(a: AllocationRow): Range {
   if (a.clientId) r.c = a.clientId;
   if (a.projectId) r.p = a.projectId;
   if (a.autoMapped) r.auto = true;
+  if (a.projectId && a.mappingSource) r.mp = a.mappingSource;
   if (a.label) r.l = a.label;
   if (a.leaveType) r.lt = a.leaveType;
   if (a.note) r.note = a.note;
@@ -97,6 +99,12 @@ export function rangeToData(r: Range) {
     clientId: r.c || null,
     projectId: r.p || null,
     autoMapped: !!r.auto,
+    // P-45: provenance only exists with a project; anything unrecognised is flagged for review, never confirmed.
+    mappingSource: r.p
+      ? r.mp === 'manual' || r.mp === 'carried'
+        ? (r.mp as 'manual' | 'carried')
+        : ('review' as const)
+      : null,
     label: r.l || null,
     leaveType: r.lt || null,
     note: r.note || null,

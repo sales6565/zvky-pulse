@@ -16,7 +16,6 @@ import {
   makeSnapshot,
   parsePlanner,
   parseRunning,
-  type Incoming,
   type PlannerParse,
   type RunningParse,
 } from '@pulse/core';
@@ -32,6 +31,7 @@ import { persistImport } from './persist.js';
 import {
   planImport,
   prepareIncoming,
+  type AmbiguousHoliday,
   type ImportDecisions,
   type ImportPlan,
   type ImportWarning,
@@ -156,13 +156,15 @@ export async function expireOld(db: Db, now: Date) {
   });
 }
 
+/** Kept between preview and apply (sanitised engine parse; no contact columns are ever read). */
 interface Payload {
-  inc: Incoming;
+  planner: PlannerParse;
+  running: RunningParse;
   asOf: string;
   files: Parsed['meta'];
 }
 
-function summarise(plan: ImportPlan, st: EngineState) {
+function summarise(plan: ImportPlan & { ambiguousHolidays: AmbiguousHoliday[] }, st: EngineState) {
   const pv = plan.preview;
   const name = (id: string) =>
     plan.after.resources.find((r) => r.id === id)?.name ?? st.resources.find((r) => r.id === id)?.name ?? id;
@@ -217,6 +219,7 @@ function summarise(plan: ImportPlan, st: EngineState) {
       changedAlloc: pv.changedAlloc.length,
       conflicts: pv.conflicts.length,
       holidays: pv.holidays.length,
+      ambiguousHolidays: plan.ambiguousHolidays.length,
       notes: pv.notes.length,
       warnings: plan.warnings.length,
       unmapped: Object.values(plan.after.alloc)
@@ -234,11 +237,43 @@ function summarise(plan: ImportPlan, st: EngineState) {
     protectedFields,
     newClients: pv.newClients,
     newProjects: pv.newProjects.map((id) => ({ id, name: proj(id) })),
-    closedProjects: pv.closedProjects.map((id) => ({
-      id,
-      name: proj(id),
-      kept: plan.after.projects.find((p) => p.id === id)?.status !== 'Closed',
-    })),
+    // P-35: listed with what closing would affect; closing happens only when explicitly chosen.
+    closedProjects: pv.closedProjects.map((id) => {
+      const before = st.projects.find((p) => p.id === id);
+      let bookings = 0,
+        people = 0,
+        future = 0;
+      for (const list of Object.values(plan.after.alloc)) {
+        const mine = list.filter((a) => a.p === id);
+        if (mine.length) people++;
+        bookings += mine.length;
+        future += mine.filter((a) => a.e >= plan.window.start).length;
+      }
+      return {
+        id,
+        name: proj(id),
+        status: before?.status ?? '',
+        producer: before?.producer ?? '',
+        coProducers: before?.coProducers ?? [],
+        bookings,
+        people,
+        currentOrFutureBookings: future,
+        kept: plan.after.projects.find((p) => p.id === id)?.status !== 'Closed',
+      };
+    }),
+    // P-44: weekdays the planner suggests as holidays but cannot prove; a holiday only when confirmed.
+    ambiguousHolidays: plan.ambiguousHolidays,
+    mapping: {
+      carried: plan.mapping.carried,
+      unmapped: plan.mapping.unmapped,
+      inferredRemoved: plan.mapping.inferredRemoved,
+      suggestions: plan.mapping.suggestions.slice(0, 500).map((g) => ({
+        ...g,
+        name: name(g.resource),
+        clientName: cname(g.client),
+        projectName: pname(g.project),
+      })),
+    },
     reopenedProjects: pv.reopenedProjects.map((id) => ({ id, name: proj(id) })),
     ownerChanges: pv.ownerChanges.map((c: { id: string; field: string; from: string; to: string }) => ({
       ...c,
@@ -288,7 +323,14 @@ async function planFor(
     typeof st.settings.studioTimeZone === 'string' ? (st.settings.studioTimeZone as string) : 'Asia/Kolkata';
   const today = studioToday(tz, now);
   const regs = await db.resourceEmpId.findMany({ select: { empId: true, resourceId: true } });
-  const plan = planImport(st, payload.inc, decisions, {
+  // P-44: the incoming data depends on which ambiguous holidays are confirmed, so it is rebuilt each time.
+  const { inc, ambiguousHolidays } = prepareIncoming(
+    st,
+    payload.planner,
+    payload.running,
+    decisions.confirmHolidays,
+  );
+  const plan = planImport(st, inc, decisions, {
     today,
     by: actor.user.name,
     at: now.toISOString(),
@@ -300,7 +342,7 @@ async function planFor(
         code: 'EXTERNAL_LINKS',
         message: `${f.name} contains links to other workbooks. They were not followed; only the values saved in the file were read.`,
       } satisfies ImportWarning);
-  return { st, plan, today };
+  return { st, plan: Object.assign(plan, { ambiguousHolidays }), today };
 }
 
 function guessAsOf(files: Parsed['meta'], planner: PlannerParse, today: string): string {
@@ -361,11 +403,9 @@ export async function previewMisImport(
     const parsed = await parseMisPair(body.files, deps);
     const tz = await getSetting<string>(deps.db, 'studioTimeZone', 'Asia/Kolkata');
     const asOf = body.asOf || guessAsOf(parsed.meta, parsed.planner, studioToday(tz, now));
-    const st0 = await loadEngineState(deps.db);
-    const inc = prepareIncoming(st0, parsed.planner, parsed.running);
-    const payload: Payload = { inc, asOf, files: parsed.meta };
+    const payload: Payload = { planner: parsed.planner, running: parsed.running, asOf, files: parsed.meta };
     const decisions: ImportDecisions = {
-      closeMissingProjects: true,
+      closeMissingProjects: false, // P-35: opt-in
       deactivateMissing: false,
       conflicts: {},
     };
@@ -425,7 +465,7 @@ async function openImport(db: Db, id: number) {
 function payloadOf(row: { status: string; payload: unknown }) {
   if (row.status === 'applied')
     throw new AppError(409, 'ALREADY_APPLIED', 'This import has already been applied.');
-  if (row.status !== 'previewed' || !row.payload)
+  if (row.status !== 'previewed' || !row.payload || !(row.payload as { planner?: unknown }).planner)
     throw new AppError(
       410,
       'PREVIEW_EXPIRED',
@@ -520,6 +560,18 @@ export async function applyMisImport(deps: MisDeps, actor: Actor, id: number, bo
             },
           );
       }
+      // P-35: closing projects is opt-in and needs an explicit confirmation.
+      const beforeStatus = new Map(st.projects.map((p) => [p.id, p.status]));
+      const closing = plan.after.projects.filter(
+        (p) => p.status === 'Closed' && beforeStatus.get(p.id) !== 'Closed',
+      );
+      if (closing.length && body.decisions.confirmCloseProjects !== true)
+        throw new AppError(
+          422,
+          'CONFIRM_REQUIRED',
+          `This import would close ${closing.length} project(s) missing from the Running Project List. Confirm closing them, or untick them.`,
+          { projects: closing.map((p) => p.id) },
+        );
       // Snapshot for the as-of date (one per date).
       const snapId = toDate(payload.asOf)!;
       const existing = await tx.snapshot.findUnique({ where: { id: snapId }, select: { id: true } });
@@ -541,7 +593,7 @@ export async function applyMisImport(deps: MisDeps, actor: Actor, id: number, bo
       const snap = makeSnapshot(plan.after, M2, {
         asOf: payload.asOf,
         start: plan.window.start,
-        days: payload.inc.days,
+        days: plan.inc.days,
         at: now.toISOString(),
         by: actor.user.name,
         files: payload.files.map((f) => f.name),
@@ -589,7 +641,7 @@ export async function applyMisImport(deps: MisDeps, actor: Actor, id: number, bo
         newValue: {
           summary: `${pv.newResources.length} new people, ${pv.newProjects.length} new projects, ${pv.changedAlloc.length} changed allocations, ${pv.closedProjects.length} closed, ${pv.conflicts.length} conflicts`,
           decisions: {
-            closeMissingProjects: body.decisions.closeMissingProjects !== false,
+            closeMissingProjects: body.decisions.closeMissingProjects === true,
             deactivateMissing: !!body.decisions.deactivateMissing,
             conflicts: body.decisions.conflicts ?? {},
             keepOpen: body.decisions.keepOpen ?? [],

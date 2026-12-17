@@ -207,15 +207,19 @@ describe.skipIf(!handoffAvailable() || !TEST_DB)(
       expect(a.status).toBe(200);
       const after = await figures();
       // Same status per person per day over the exported window, except Not booked → Idle (doc 06).
-      // DECISIONS P-44 (open): a fully unplanned weekday is exported as Idle for everyone (doc 06), and the engine reads
-      // "everyone Idle on a weekday" as a studio holiday. The preview lists those days before anything is saved; they
-      // are the only accepted difference here.
+      // P-44 (decided 2026-12-17): a fully unplanned weekday is still exported as Idle for everyone (doc 06), but the
+      // import no longer turns it into a holiday. Such days are listed as `ambiguousHolidays` and stay working days
+      // unless confirmed, so there is no accepted difference any more. Holidays the export marks red stay holidays.
       const detected = new Set<string>(
         (p.body.holidays as (string | { d: string })[]).map((h) => (typeof h === 'string' ? h : h.d)),
       );
-      for (const d of detected)
-        for (const r of before.data.resources)
-          expect([C.ST.UNPLANNED, C.ST.OFF, C.ST.NA]).toContain(C.statusAt(before.c.M, r.id, d).st);
+      const holidaysBefore = new Set((before.data.settings.holidays ?? []).map((h) => h.d));
+      for (const d of detected) expect(holidaysBefore.has(d), `new holiday ${d}`).toBe(true);
+      const ambiguous = (p.body.ambiguousHolidays as { d: string; confirmed: boolean }[]) ?? [];
+      for (const h of ambiguous) expect(h.confirmed).toBe(false);
+      console.info(
+        `[P-44] real-data round trip: ${ambiguous.length} unplanned/idle weekdays flagged, none added`,
+      );
       const norm = (s: number) => (s === C.ST.UNPLANNED ? C.ST.IDLE : s);
       let diff = 0;
       for (const r of before.data.resources)
@@ -223,7 +227,7 @@ describe.skipIf(!handoffAvailable() || !TEST_DB)(
           const d = C.addDays('2026-12-07', i);
           const x = norm(C.statusAt(before.c.M, r.id, d).st),
             y = norm(C.statusAt(after.c.M, r.id, d).st);
-          if (x !== y && !(detected.has(d) && y === C.ST.OFF)) diff++;
+          if (x !== y) diff++;
         }
       expect(diff).toBe(0);
       expect(dashboardFigures(after.c)).toEqual(dashboardFigures(before.c)); // on the reference date (14 Dec)
@@ -277,14 +281,20 @@ describe.skipIf(!handoffAvailable() || !TEST_DB)(
       });
       expect(p.status).toBe(200);
       expect(p.body.counts.missingResources).toBeGreaterThan(0);
-      // Default (P-35): nobody is deactivated, so the figures equal the engine's sequence.
+      // The engine-only oracle takes every detected holiday; P-44 asks the user, so confirm the listed ones.
+      const confirmHolidays = (p.body.ambiguousHolidays as { d: string }[]).map((h) => h.d);
+      // Defaults (P-35, Phase 6): nobody is deactivated and no project is closed without an explicit choice, so the
+      // figures equal the engine's sequence except that the projects missing from the December list stay open.
+      expect(p.body.decisions.closeMissingProjects).toBe(false);
+      const missingProjects = p.body.closedProjects.length as number;
+      expect(missingProjects).toBeGreaterThan(0);
       const a = await call(app, sid, 'post', `/api/mis/imports/${p.body.id}/apply`, {
-        decisions: p.body.decisions,
+        decisions: { ...p.body.decisions, confirmHolidays },
         reason: 'Reference data import for the private baseline test',
       });
       expect(a.status, JSON.stringify(a.body).slice(0, 300)).toBe(200);
       const f = dashboardFigures((await figures()).c);
-      expect(f).toEqual(oracle);
+      expect(f).toEqual({ ...oracle, activeProjects: oracle.activeProjects + missingProjects });
 
       // With "deactivate people missing from MIS" ticked, the leavers drop out and the fresh-import baseline returns.
       await wipePlanning(db);
@@ -295,7 +305,14 @@ describe.skipIf(!handoffAvailable() || !TEST_DB)(
       const q = await call(app, sid, 'post', '/api/mis/imports/preview', {
         files: [file(pair.planner), file(pair.running)],
       });
-      const decisions = { ...q.body.decisions, deactivateMissing: true };
+      // Explicitly closing the listed projects (confirmed) and retiring the leavers reproduces the engine's choices.
+      const decisions = {
+        ...q.body.decisions,
+        deactivateMissing: true,
+        closeMissingProjects: true,
+        confirmCloseProjects: true,
+        confirmHolidays: (q.body.ambiguousHolidays as { d: string }[]).map((h) => h.d),
+      };
       const rq = await call(app, sid, 'post', `/api/mis/imports/${q.body.id}/preview`, { decisions });
       expect(rq.body.missingResources.every((x: { deactivate: boolean }) => x.deactivate)).toBe(true);
       const b = await call(app, sid, 'post', `/api/mis/imports/${q.body.id}/apply`, {
@@ -304,6 +321,7 @@ describe.skipIf(!handoffAvailable() || !TEST_DB)(
       });
       expect(b.status, JSON.stringify(b.body).slice(0, 300)).toBe(200);
       const g = dashboardFigures((await figures()).c);
+      expect(g.activeProjects).toBe(oracle.activeProjects);
       const expected = JSON.parse(
         fs.readFileSync(path.join(HANDOFF_DIR, 'reference/expected-2026-12-08.json'), 'utf8'),
       );

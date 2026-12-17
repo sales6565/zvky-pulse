@@ -25,8 +25,9 @@ import {
 } from './misApi';
 
 type Stage = 'pick' | 'preview' | 'applying' | 'done';
+// P-35: closing projects missing from the Running Project List is off until the importer selects them.
 const DEFAULT_DEC: ImportDecisions = {
-  closeMissingProjects: true,
+  closeMissingProjects: false,
   deactivateMissing: false,
   conflicts: {},
   keepOpen: [],
@@ -153,7 +154,15 @@ export function ImportPage() {
       const up: UploadFile[] = await Promise.all([fileToUpload(files.planner), fileToUpload(files.running)]);
       const r = await misApi.preview(up, asOf || undefined);
       setPv(r);
-      setDec({ ...DEFAULT_DEC, ...r.decisions, keepOpen: [], keepActive: [] });
+      setDec({
+        ...DEFAULT_DEC,
+        ...r.decisions,
+        closeMissingProjects: false,
+        keepOpen: [],
+        keepActive: [],
+        confirmCloseProjects: false,
+        confirmHolidays: [],
+      });
       setReplace(false);
       setReason('');
       setStage('preview');
@@ -500,10 +509,36 @@ function Preview({
     else s.add(id);
     decide({ ...dec, [k]: [...s] });
   };
+  // P-35: per-project selection. Selected = closed; everything else is listed in keepOpen.
+  const allMissing = pv.closedProjects.map((p) => p.id);
+  const selectedClose = new Set(
+    dec.closeMissingProjects ? allMissing.filter((id) => !(dec.keepOpen ?? []).includes(id)) : [],
+  );
+  const setClose = (ids: Set<string>) =>
+    decide({
+      ...dec,
+      closeMissingProjects: ids.size > 0,
+      keepOpen: allMissing.filter((id) => !ids.has(id)),
+      confirmCloseProjects: ids.size > 0 ? dec.confirmCloseProjects : false,
+    });
+  const toggleClose = (id: string) => {
+    const n = new Set(selectedClose);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    setClose(n);
+  };
+  const toClose = pv.closedProjects.filter((p) => !p.kept).length;
+  const confirmedHol = new Set(dec.confirmHolidays ?? []);
+  const toggleHoliday = (day: string) => {
+    const n = new Set(confirmedHol);
+    if (n.has(day)) n.delete(day);
+    else n.add(day);
+    decide({ ...dec, confirmHolidays: [...n].sort() });
+  };
   const holidays = pv.holidays.map((h) =>
     typeof h === 'string' ? { d: h, label: '' } : { label: '', ...h },
   );
-  const reasonOk = !past || reason.trim().length >= 10;
+  const reasonOk = (!past || reason.trim().length >= 10) && (!toClose || !!dec.confirmCloseProjects);
   return (
     <>
       <div className="sec" data-testid="imp-preview">
@@ -520,10 +555,12 @@ function Preview({
           {box(c.newClients, 'New clients')}
           {box(c.changedAlloc, 'People with changed allocations')}
           {box(c.conflicts, 'Potential conflicts', true)}
-          {box(pv.closedProjects.filter((p) => !p.kept).length, 'Projects to close')}
+          {box(toClose, 'Projects to close')}
           {box(c.missingResources, 'Missing from planner', true)}
           {box(c.ownerChanges, 'Producer / lead changes')}
           {box(c.unmapped, 'Client-only bookings (assign to project)')}
+          {box(pv.mapping.carried, 'Bookings keeping a confirmed project')}
+          {box(c.ambiguousHolidays, 'Possible holidays to confirm', true)}
         </div>
         {pv.notes.map((n) => (
           <div key={n} className="note" style={{ marginTop: 10 }}>
@@ -543,6 +580,37 @@ function Preview({
           </div>
         )}
       </div>
+
+      {pv.ambiguousHolidays.length > 0 && (
+        <div className="sec" data-testid="imp-ambiguous">
+          <div className="sec-h">
+            <h2>Possible holidays — please confirm</h2>
+            <span className="muted small">Not added unless you tick them.</span>
+          </div>
+          <p className="small muted" style={{ marginTop: 0 }}>
+            On these weekdays the planner has no entries for anyone, or everyone is marked Idle, but the date
+            header is not marked red. That can mean a holiday or simply an unplanned day, and the file cannot
+            tell which. Tick a day only if it is a company holiday.
+          </p>
+          <div style={{ display: 'grid', gap: 6 }}>
+            {pv.ambiguousHolidays.map((h) => (
+              <label key={h.d} className="small" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  checked={confirmedHol.has(h.d)}
+                  onChange={() => toggleHoliday(h.d)}
+                  aria-label={`Confirm ${h.d} as a holiday`}
+                />
+                <b>{d(h.d)}</b>
+                <span className="muted">
+                  — {h.reason === 'allIdle' ? 'everyone marked Idle' : 'no planner entries'}
+                  {confirmedHol.has(h.d) ? ' · will be added as a holiday' : ' · stays a working day'}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
 
       {pv.conflicts.length > 0 && (
         <div className="sec" style={{ borderColor: 'var(--idle)' }} data-testid="imp-conflicts">
@@ -634,23 +702,28 @@ function Preview({
           render={(x) => x}
         />
         <List
-          title="Projects not in the new Running Project List"
+          title="Projects not in the new Running Project List (stay open unless you select them)"
           items={pv.closedProjects}
           testId="imp-closed"
           render={(x) => (
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
               <input
                 type="checkbox"
-                checked={dec.closeMissingProjects !== false && !(dec.keepOpen ?? []).includes(x.id)}
-                disabled={dec.closeMissingProjects === false}
-                onChange={() => toggleIn('keepOpen', x.id)}
+                checked={selectedClose.has(x.id)}
+                onChange={() => toggleClose(x.id)}
                 aria-label={`Close ${x.name}`}
               />
-              {x.name}{' '}
+              <b>{x.name}</b>
+              <span className="muted">
+                {x.status || '—'} · producer {x.producer || '—'}
+                {x.coProducers.length ? ` (+ ${x.coProducers.join(', ')})` : ''} ·{' '}
+                {plural(x.bookings, 'booking')} for {plural(x.people, 'person', 'people')},{' '}
+                {x.currentOrFutureBookings} current or future
+              </span>
               {x.kept ? (
                 <span className="muted">— stays open</span>
               ) : (
-                <span className="muted">— will be closed</span>
+                <span style={{ color: 'var(--idle)' }}>— will be closed (bookings are kept)</span>
               )}
             </label>
           )}
@@ -688,18 +761,40 @@ function Preview({
           render={(x) => `${x.name}: ${x.field} ${x.from || '—'} → ${x.to || '—'}`}
         />
         <List title="People whose allocations change" items={pv.changedAlloc} render={(x) => x.name} />
+        <List
+          title="Client-only bookings with one open project for the client (suggestion only — not applied)"
+          items={pv.mapping.suggestions}
+          testId="imp-map-suggest"
+          render={(x) => (
+            <>
+              <b>{x.name}</b>: {x.clientName} {d(x.s, false)} – {d(x.e, false)} → could be{' '}
+              <b>{x.projectName}</b>. Assign it on the Bookings page after the import if that is right.
+            </>
+          )}
+        />
+        {pv.mapping.carried + pv.mapping.unmapped > 0 && (
+          <div className="small muted" style={{ marginTop: 8 }} data-testid="imp-mapping">
+            Project mapping: {plural(pv.mapping.carried, 'booking')} keep a project a person confirmed
+            earlier; {plural(pv.mapping.unmapped, 'booking')} stay client-level and show "Assign to project".
+            Pulse never guesses a project.
+          </div>
+        )}
 
         <div className="filters" style={{ marginTop: 12 }}>
-          <label className={`chip ${dec.closeMissingProjects !== false ? 'on' : ''}`}>
-            <input
-              type="checkbox"
-              className="sr"
-              checked={dec.closeMissingProjects !== false}
-              onChange={() => decide({ ...dec, closeMissingProjects: dec.closeMissingProjects === false })}
-              data-testid="imp-close-toggle"
-            />
-            Close projects missing from the file
-          </label>
+          {pv.closedProjects.length > 0 && (
+            <label className={`chip ${selectedClose.size === allMissing.length ? 'on' : ''}`}>
+              <input
+                type="checkbox"
+                className="sr"
+                checked={selectedClose.size === allMissing.length}
+                onChange={() =>
+                  setClose(selectedClose.size === allMissing.length ? new Set() : new Set(allMissing))
+                }
+                data-testid="imp-close-toggle"
+              />
+              Select all missing projects to close
+            </label>
+          )}
           <label className={`chip ${dec.deactivateMissing ? 'on' : ''}`}>
             <input
               type="checkbox"
@@ -730,6 +825,21 @@ function Preview({
               />
             </label>
           </div>
+        )}
+
+        {toClose > 0 && (
+          <label className="note warn" style={{ marginTop: 12, display: 'flex', gap: 8 }}>
+            <input
+              type="checkbox"
+              checked={!!dec.confirmCloseProjects}
+              onChange={() => decide({ ...dec, confirmCloseProjects: !dec.confirmCloseProjects })}
+              data-testid="imp-close-confirm"
+            />
+            <span>
+              I confirm closing {plural(toClose, 'project')}. Their bookings are kept; no new work can be
+              booked on them until they are reopened.
+            </span>
+          </label>
         )}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
