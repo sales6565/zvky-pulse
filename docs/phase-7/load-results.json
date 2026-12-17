@@ -1,0 +1,1650 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-17T13:48:45.505Z",
+    "machine": {
+      "cpus": 4,
+      "cpuModel": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "totalMemMb": 16087
+    },
+    "node": "v22.23.5",
+    "mariadb": "10.11.14-MariaDB-0ubuntu0.24.04.1",
+    "connectionLimit": 5,
+    "note": "Development container, server and database on the same machine. Not a GoDaddy measurement."
+  },
+  "results": [
+    {
+      "people": 105,
+      "users": 1,
+      "seconds": 20,
+      "requests": 783,
+      "throughputPerSec": 39.2,
+      "medianMs": 10,
+      "p95Ms": 80,
+      "maxMs": 177,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 99,
+      "serverPeakRssMb": 431,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 35,
+      "healthProbeMaxMs": 77,
+      "byOperation": {
+        "leave create+cancel": {
+          "n": 65,
+          "medianMs": 20,
+          "p95Ms": 30,
+          "maxMs": 42
+        },
+        "booking create+cancel": {
+          "n": 111,
+          "medianMs": 38,
+          "p95Ms": 71,
+          "maxMs": 90
+        },
+        "executive report": {
+          "n": 78,
+          "medianMs": 71,
+          "p95Ms": 96,
+          "maxMs": 113
+        },
+        "state (dashboard/grid/load)": {
+          "n": 279,
+          "medianMs": 9,
+          "p95Ms": 71,
+          "maxMs": 111
+        },
+        "holidays": {
+          "n": 52,
+          "medianMs": 6,
+          "p95Ms": 10,
+          "maxMs": 16
+        },
+        "me": {
+          "n": 45,
+          "medianMs": 6,
+          "p95Ms": 10,
+          "maxMs": 18
+        },
+        "executive Excel": {
+          "n": 16,
+          "medianMs": 94,
+          "p95Ms": 177,
+          "maxMs": 177
+        },
+        "activity log search": {
+          "n": 40,
+          "medianMs": 6,
+          "p95Ms": 12,
+          "maxMs": 13
+        },
+        "person profile": {
+          "n": 97,
+          "medianMs": 7,
+          "p95Ms": 14,
+          "maxMs": 16
+        }
+      },
+      "import": {
+        "workbookKb": 121,
+        "previewMs": 401,
+        "applyMs": 1939,
+        "rssBeforeMb": 235,
+        "rssAfterMb": 337
+      }
+    },
+    {
+      "people": 105,
+      "users": 5,
+      "seconds": 20,
+      "requests": 1153,
+      "throughputPerSec": 57.7,
+      "medianMs": 38,
+      "p95Ms": 284,
+      "maxMs": 1459,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 125,
+      "serverPeakRssMb": 488,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 302,
+      "healthProbeMaxMs": 701,
+      "byOperation": {
+        "state (dashboard/grid/load)": {
+          "n": 548,
+          "medianMs": 26,
+          "p95Ms": 193,
+          "maxMs": 867
+        },
+        "holidays": {
+          "n": 79,
+          "medianMs": 22,
+          "p95Ms": 191,
+          "maxMs": 868
+        },
+        "person profile": {
+          "n": 181,
+          "medianMs": 24,
+          "p95Ms": 175,
+          "maxMs": 760
+        },
+        "leave create+cancel": {
+          "n": 42,
+          "medianMs": 118,
+          "p95Ms": 278,
+          "maxMs": 1104
+        },
+        "executive report": {
+          "n": 82,
+          "medianMs": 107,
+          "p95Ms": 271,
+          "maxMs": 433
+        },
+        "executive Excel": {
+          "n": 25,
+          "medianMs": 250,
+          "p95Ms": 507,
+          "maxMs": 1201
+        },
+        "MIS export": {
+          "n": 8,
+          "medianMs": 481,
+          "p95Ms": 808,
+          "maxMs": 808
+        },
+        "me": {
+          "n": 86,
+          "medianMs": 17,
+          "p95Ms": 83,
+          "maxMs": 144
+        },
+        "booking create+cancel": {
+          "n": 85,
+          "medianMs": 135,
+          "p95Ms": 514,
+          "maxMs": 617
+        },
+        "MIS import preview": {
+          "n": 3,
+          "medianMs": 1336,
+          "p95Ms": 1459,
+          "maxMs": 1459
+        },
+        "activity log search": {
+          "n": 14,
+          "medianMs": 18,
+          "p95Ms": 87,
+          "maxMs": 87
+        }
+      }
+    },
+    {
+      "people": 105,
+      "users": 10,
+      "seconds": 20,
+      "requests": 1872,
+      "throughputPerSec": 93.6,
+      "medianMs": 66,
+      "p95Ms": 291,
+      "maxMs": 1277,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 119,
+      "serverPeakRssMb": 547,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 100,
+      "healthProbeMaxMs": 542,
+      "byOperation": {
+        "state (dashboard/grid/load)": {
+          "n": 915,
+          "medianMs": 50,
+          "p95Ms": 237,
+          "maxMs": 834
+        },
+        "person profile": {
+          "n": 288,
+          "medianMs": 54,
+          "p95Ms": 215,
+          "maxMs": 807
+        },
+        "executive report": {
+          "n": 53,
+          "medianMs": 122,
+          "p95Ms": 502,
+          "maxMs": 858
+        },
+        "booking create+cancel": {
+          "n": 256,
+          "medianMs": 154,
+          "p95Ms": 393,
+          "maxMs": 926
+        },
+        "holidays": {
+          "n": 146,
+          "medianMs": 45,
+          "p95Ms": 265,
+          "maxMs": 764
+        },
+        "me": {
+          "n": 141,
+          "medianMs": 38,
+          "p95Ms": 216,
+          "maxMs": 814
+        },
+        "leave create+cancel": {
+          "n": 39,
+          "medianMs": 150,
+          "p95Ms": 385,
+          "maxMs": 386
+        },
+        "executive Excel": {
+          "n": 16,
+          "medianMs": 239,
+          "p95Ms": 381,
+          "maxMs": 381
+        },
+        "MIS export": {
+          "n": 11,
+          "medianMs": 414,
+          "p95Ms": 641,
+          "maxMs": 641
+        },
+        "MIS import preview": {
+          "n": 2,
+          "medianMs": 1277,
+          "p95Ms": 1277,
+          "maxMs": 1277
+        },
+        "activity log search": {
+          "n": 5,
+          "medianMs": 43,
+          "p95Ms": 223,
+          "maxMs": 223
+        }
+      }
+    },
+    {
+      "people": 105,
+      "users": 20,
+      "seconds": 20,
+      "requests": 2316,
+      "throughputPerSec": 115.8,
+      "medianMs": 117,
+      "p95Ms": 434,
+      "maxMs": 1578,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 112,
+      "serverPeakRssMb": 549,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 352,
+      "healthProbeMaxMs": 650,
+      "byOperation": {
+        "me": {
+          "n": 208,
+          "medianMs": 78,
+          "p95Ms": 256,
+          "maxMs": 1147
+        },
+        "state (dashboard/grid/load)": {
+          "n": 1083,
+          "medianMs": 100,
+          "p95Ms": 325,
+          "maxMs": 1158
+        },
+        "holidays": {
+          "n": 182,
+          "medianMs": 75,
+          "p95Ms": 371,
+          "maxMs": 936
+        },
+        "person profile": {
+          "n": 356,
+          "medianMs": 111,
+          "p95Ms": 371,
+          "maxMs": 1220
+        },
+        "booking create+cancel": {
+          "n": 395,
+          "medianMs": 244,
+          "p95Ms": 919,
+          "maxMs": 1357
+        },
+        "leave create+cancel": {
+          "n": 25,
+          "medianMs": 283,
+          "p95Ms": 515,
+          "maxMs": 1350
+        },
+        "executive Excel": {
+          "n": 16,
+          "medianMs": 279,
+          "p95Ms": 1336,
+          "maxMs": 1336
+        },
+        "executive report": {
+          "n": 38,
+          "medianMs": 170,
+          "p95Ms": 875,
+          "maxMs": 1037
+        },
+        "activity log search": {
+          "n": 7,
+          "medianMs": 78,
+          "p95Ms": 146,
+          "maxMs": 146
+        },
+        "MIS import preview": {
+          "n": 4,
+          "medianMs": 1456,
+          "p95Ms": 1578,
+          "maxMs": 1578
+        },
+        "MIS export": {
+          "n": 2,
+          "medianMs": 530,
+          "p95Ms": 530,
+          "maxMs": 530
+        }
+      }
+    },
+    {
+      "people": 105,
+      "users": 40,
+      "seconds": 20,
+      "requests": 3293,
+      "throughputPerSec": 164.7,
+      "medianMs": 185,
+      "p95Ms": 642,
+      "maxMs": 1731,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 113,
+      "serverPeakRssMb": 554,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 412,
+      "healthProbeMaxMs": 812,
+      "byOperation": {
+        "me": {
+          "n": 305,
+          "medianMs": 151,
+          "p95Ms": 343,
+          "maxMs": 1176
+        },
+        "activity log search": {
+          "n": 6,
+          "medianMs": 164,
+          "p95Ms": 273,
+          "maxMs": 273
+        },
+        "holidays": {
+          "n": 275,
+          "medianMs": 145,
+          "p95Ms": 397,
+          "maxMs": 1266
+        },
+        "state (dashboard/grid/load)": {
+          "n": 1797,
+          "medianMs": 175,
+          "p95Ms": 477,
+          "maxMs": 1326
+        },
+        "person profile": {
+          "n": 613,
+          "medianMs": 201,
+          "p95Ms": 490,
+          "maxMs": 1345
+        },
+        "executive report": {
+          "n": 28,
+          "medianMs": 256,
+          "p95Ms": 1111,
+          "maxMs": 1116
+        },
+        "booking create+cancel": {
+          "n": 245,
+          "medianMs": 377,
+          "p95Ms": 1263,
+          "maxMs": 1562
+        },
+        "leave create+cancel": {
+          "n": 14,
+          "medianMs": 401,
+          "p95Ms": 1363,
+          "maxMs": 1363
+        },
+        "executive Excel": {
+          "n": 5,
+          "medianMs": 441,
+          "p95Ms": 1169,
+          "maxMs": 1169
+        },
+        "MIS import preview": {
+          "n": 4,
+          "medianMs": 1612,
+          "p95Ms": 1731,
+          "maxMs": 1731
+        },
+        "MIS export": {
+          "n": 1,
+          "medianMs": 480,
+          "p95Ms": 480,
+          "maxMs": 480
+        }
+      }
+    },
+    {
+      "people": 150,
+      "users": 1,
+      "seconds": 20,
+      "requests": 655,
+      "throughputPerSec": 32.8,
+      "medianMs": 10,
+      "p95Ms": 111,
+      "maxMs": 202,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 101,
+      "serverPeakRssMb": 444,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 56,
+      "healthProbeMaxMs": 99,
+      "byOperation": {
+        "booking create+cancel": {
+          "n": 105,
+          "medianMs": 41,
+          "p95Ms": 61,
+          "maxMs": 74
+        },
+        "state (dashboard/grid/load)": {
+          "n": 235,
+          "medianMs": 9,
+          "p95Ms": 102,
+          "maxMs": 142
+        },
+        "leave create+cancel": {
+          "n": 57,
+          "medianMs": 19,
+          "p95Ms": 31,
+          "maxMs": 36
+        },
+        "person profile": {
+          "n": 102,
+          "medianMs": 7,
+          "p95Ms": 13,
+          "maxMs": 16
+        },
+        "executive Excel": {
+          "n": 16,
+          "medianMs": 125,
+          "p95Ms": 172,
+          "maxMs": 172
+        },
+        "me": {
+          "n": 40,
+          "medianMs": 6,
+          "p95Ms": 13,
+          "maxMs": 19
+        },
+        "holidays": {
+          "n": 27,
+          "medianMs": 6,
+          "p95Ms": 9,
+          "maxMs": 15
+        },
+        "activity log search": {
+          "n": 27,
+          "medianMs": 7,
+          "p95Ms": 9,
+          "maxMs": 9
+        },
+        "executive report": {
+          "n": 46,
+          "medianMs": 101,
+          "p95Ms": 136,
+          "maxMs": 202
+        }
+      },
+      "import": {
+        "workbookKb": 170,
+        "previewMs": 484,
+        "applyMs": 2629,
+        "rssBeforeMb": 227,
+        "rssAfterMb": 303
+      }
+    },
+    {
+      "people": 150,
+      "users": 5,
+      "seconds": 20,
+      "requests": 845,
+      "throughputPerSec": 42.3,
+      "medianMs": 80,
+      "p95Ms": 351,
+      "maxMs": 1778,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 124,
+      "serverPeakRssMb": 484,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 404,
+      "healthProbeMaxMs": 774,
+      "byOperation": {
+        "holidays": {
+          "n": 64,
+          "medianMs": 18,
+          "p95Ms": 187,
+          "maxMs": 398
+        },
+        "executive report": {
+          "n": 60,
+          "medianMs": 123,
+          "p95Ms": 343,
+          "maxMs": 1237
+        },
+        "state (dashboard/grid/load)": {
+          "n": 370,
+          "medianMs": 72,
+          "p95Ms": 270,
+          "maxMs": 1356
+        },
+        "person profile": {
+          "n": 148,
+          "medianMs": 26,
+          "p95Ms": 166,
+          "maxMs": 280
+        },
+        "booking create+cancel": {
+          "n": 71,
+          "medianMs": 207,
+          "p95Ms": 699,
+          "maxMs": 1259
+        },
+        "me": {
+          "n": 66,
+          "medianMs": 24,
+          "p95Ms": 156,
+          "maxMs": 959
+        },
+        "activity log search": {
+          "n": 8,
+          "medianMs": 18,
+          "p95Ms": 177,
+          "maxMs": 177
+        },
+        "leave create+cancel": {
+          "n": 32,
+          "medianMs": 131,
+          "p95Ms": 292,
+          "maxMs": 507
+        },
+        "executive Excel": {
+          "n": 19,
+          "medianMs": 337,
+          "p95Ms": 1126,
+          "maxMs": 1126
+        },
+        "MIS import preview": {
+          "n": 2,
+          "medianMs": 1778,
+          "p95Ms": 1778,
+          "maxMs": 1778
+        },
+        "MIS export": {
+          "n": 5,
+          "medianMs": 507,
+          "p95Ms": 747,
+          "maxMs": 747
+        }
+      }
+    },
+    {
+      "people": 150,
+      "users": 10,
+      "seconds": 20,
+      "requests": 1086,
+      "throughputPerSec": 54.3,
+      "medianMs": 123,
+      "p95Ms": 579,
+      "maxMs": 1472,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 2,
+      "errorSamples": [],
+      "serverCpuPct": 123,
+      "serverPeakRssMb": 558,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 288,
+      "healthProbeMaxMs": 759,
+      "byOperation": {
+        "holidays": {
+          "n": 85,
+          "medianMs": 54,
+          "p95Ms": 249,
+          "maxMs": 1044
+        },
+        "state (dashboard/grid/load)": {
+          "n": 506,
+          "medianMs": 112,
+          "p95Ms": 486,
+          "maxMs": 1188
+        },
+        "executive report": {
+          "n": 38,
+          "medianMs": 189,
+          "p95Ms": 336,
+          "maxMs": 639
+        },
+        "me": {
+          "n": 89,
+          "medianMs": 44,
+          "p95Ms": 361,
+          "maxMs": 1048
+        },
+        "booking create+cancel": {
+          "n": 171,
+          "medianMs": 276,
+          "p95Ms": 753,
+          "maxMs": 1245
+        },
+        "person profile": {
+          "n": 150,
+          "medianMs": 103,
+          "p95Ms": 315,
+          "maxMs": 1058
+        },
+        "leave create+cancel": {
+          "n": 23,
+          "medianMs": 191,
+          "p95Ms": 354,
+          "maxMs": 473
+        },
+        "activity log search": {
+          "n": 7,
+          "medianMs": 91,
+          "p95Ms": 303,
+          "maxMs": 303
+        },
+        "MIS import preview": {
+          "n": 2,
+          "medianMs": 1472,
+          "p95Ms": 1472,
+          "maxMs": 1472
+        },
+        "MIS export": {
+          "n": 7,
+          "medianMs": 709,
+          "p95Ms": 1447,
+          "maxMs": 1447
+        },
+        "executive Excel": {
+          "n": 8,
+          "medianMs": 285,
+          "p95Ms": 410,
+          "maxMs": 410
+        }
+      }
+    },
+    {
+      "people": 150,
+      "users": 20,
+      "seconds": 20,
+      "requests": 1454,
+      "throughputPerSec": 72.7,
+      "medianMs": 190,
+      "p95Ms": 862,
+      "maxMs": 1963,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 2,
+      "errorSamples": [],
+      "serverCpuPct": 125,
+      "serverPeakRssMb": 559,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 417,
+      "healthProbeMaxMs": 731,
+      "byOperation": {
+        "holidays": {
+          "n": 128,
+          "medianMs": 98,
+          "p95Ms": 479,
+          "maxMs": 1134
+        },
+        "state (dashboard/grid/load)": {
+          "n": 681,
+          "medianMs": 162,
+          "p95Ms": 787,
+          "maxMs": 1451
+        },
+        "me": {
+          "n": 121,
+          "medianMs": 102,
+          "p95Ms": 483,
+          "maxMs": 1146
+        },
+        "person profile": {
+          "n": 232,
+          "medianMs": 170,
+          "p95Ms": 575,
+          "maxMs": 1379
+        },
+        "booking create+cancel": {
+          "n": 236,
+          "medianMs": 354,
+          "p95Ms": 1293,
+          "maxMs": 1865
+        },
+        "executive Excel": {
+          "n": 9,
+          "medianMs": 333,
+          "p95Ms": 718,
+          "maxMs": 718
+        },
+        "leave create+cancel": {
+          "n": 17,
+          "medianMs": 295,
+          "p95Ms": 1530,
+          "maxMs": 1530
+        },
+        "executive report": {
+          "n": 15,
+          "medianMs": 288,
+          "p95Ms": 1423,
+          "maxMs": 1423
+        },
+        "activity log search": {
+          "n": 4,
+          "medianMs": 168,
+          "p95Ms": 277,
+          "maxMs": 277
+        },
+        "MIS import preview": {
+          "n": 3,
+          "medianMs": 1956,
+          "p95Ms": 1963,
+          "maxMs": 1963
+        },
+        "MIS export": {
+          "n": 8,
+          "medianMs": 862,
+          "p95Ms": 993,
+          "maxMs": 993
+        }
+      }
+    },
+    {
+      "people": 150,
+      "users": 40,
+      "seconds": 20,
+      "requests": 3689,
+      "throughputPerSec": 184.5,
+      "medianMs": 178,
+      "p95Ms": 429,
+      "maxMs": 883,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 110,
+      "serverPeakRssMb": 562,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 48,
+      "healthProbeMaxMs": 106,
+      "byOperation": {
+        "holidays": {
+          "n": 326,
+          "medianMs": 141,
+          "p95Ms": 316,
+          "maxMs": 570
+        },
+        "me": {
+          "n": 343,
+          "medianMs": 137,
+          "p95Ms": 300,
+          "maxMs": 442
+        },
+        "state (dashboard/grid/load)": {
+          "n": 1996,
+          "medianMs": 165,
+          "p95Ms": 352,
+          "maxMs": 684
+        },
+        "executive report": {
+          "n": 27,
+          "medianMs": 292,
+          "p95Ms": 495,
+          "maxMs": 524
+        },
+        "person profile": {
+          "n": 692,
+          "medianMs": 188,
+          "p95Ms": 392,
+          "maxMs": 627
+        },
+        "leave create+cancel": {
+          "n": 20,
+          "medianMs": 386,
+          "p95Ms": 623,
+          "maxMs": 623
+        },
+        "booking create+cancel": {
+          "n": 267,
+          "medianMs": 391,
+          "p95Ms": 686,
+          "maxMs": 883
+        },
+        "executive Excel": {
+          "n": 10,
+          "medianMs": 373,
+          "p95Ms": 586,
+          "maxMs": 586
+        },
+        "activity log search": {
+          "n": 7,
+          "medianMs": 128,
+          "p95Ms": 228,
+          "maxMs": 228
+        },
+        "MIS export": {
+          "n": 1,
+          "medianMs": 607,
+          "p95Ms": 607,
+          "maxMs": 607
+        }
+      }
+    },
+    {
+      "people": 250,
+      "users": 1,
+      "seconds": 20,
+      "requests": 439,
+      "throughputPerSec": 22,
+      "medianMs": 14,
+      "p95Ms": 167,
+      "maxMs": 259,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 106,
+      "serverPeakRssMb": 484,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 75,
+      "healthProbeMaxMs": 111,
+      "byOperation": {
+        "state (dashboard/grid/load)": {
+          "n": 159,
+          "medianMs": 12,
+          "p95Ms": 149,
+          "maxMs": 171
+        },
+        "executive report": {
+          "n": 35,
+          "medianMs": 158,
+          "p95Ms": 185,
+          "maxMs": 192
+        },
+        "activity log search": {
+          "n": 26,
+          "medianMs": 6,
+          "p95Ms": 14,
+          "maxMs": 18
+        },
+        "holidays": {
+          "n": 29,
+          "medianMs": 6,
+          "p95Ms": 8,
+          "maxMs": 12
+        },
+        "executive Excel": {
+          "n": 12,
+          "medianMs": 192,
+          "p95Ms": 259,
+          "maxMs": 259
+        },
+        "me": {
+          "n": 18,
+          "medianMs": 6,
+          "p95Ms": 17,
+          "maxMs": 17
+        },
+        "person profile": {
+          "n": 58,
+          "medianMs": 7,
+          "p95Ms": 14,
+          "maxMs": 16
+        },
+        "booking create+cancel": {
+          "n": 65,
+          "medianMs": 44,
+          "p95Ms": 74,
+          "maxMs": 77
+        },
+        "leave create+cancel": {
+          "n": 37,
+          "medianMs": 19,
+          "p95Ms": 35,
+          "maxMs": 38
+        }
+      },
+      "import": {
+        "workbookKb": 280,
+        "previewMs": 678,
+        "applyMs": 4326,
+        "rssBeforeMb": 245,
+        "rssAfterMb": 354
+      }
+    },
+    {
+      "people": 250,
+      "users": 5,
+      "seconds": 20,
+      "requests": 465,
+      "throughputPerSec": 23.3,
+      "medianMs": 116,
+      "p95Ms": 709,
+      "maxMs": 2670,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 125,
+      "serverPeakRssMb": 612,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 788,
+      "healthProbeMaxMs": 1196,
+      "byOperation": {
+        "holidays": {
+          "n": 47,
+          "medianMs": 25,
+          "p95Ms": 415,
+          "maxMs": 1510
+        },
+        "me": {
+          "n": 34,
+          "medianMs": 23,
+          "p95Ms": 200,
+          "maxMs": 266
+        },
+        "state (dashboard/grid/load)": {
+          "n": 219,
+          "medianMs": 52,
+          "p95Ms": 484,
+          "maxMs": 1332
+        },
+        "executive report": {
+          "n": 34,
+          "medianMs": 241,
+          "p95Ms": 527,
+          "maxMs": 755
+        },
+        "person profile": {
+          "n": 60,
+          "medianMs": 30,
+          "p95Ms": 1421,
+          "maxMs": 1746
+        },
+        "leave create+cancel": {
+          "n": 25,
+          "medianMs": 213,
+          "p95Ms": 596,
+          "maxMs": 673
+        },
+        "activity log search": {
+          "n": 2,
+          "medianMs": 171,
+          "p95Ms": 171,
+          "maxMs": 171
+        },
+        "booking create+cancel": {
+          "n": 30,
+          "medianMs": 624,
+          "p95Ms": 1827,
+          "maxMs": 2012
+        },
+        "MIS export": {
+          "n": 3,
+          "medianMs": 967,
+          "p95Ms": 1345,
+          "maxMs": 1345
+        },
+        "MIS import preview": {
+          "n": 2,
+          "medianMs": 2670,
+          "p95Ms": 2670,
+          "maxMs": 2670
+        },
+        "executive Excel": {
+          "n": 9,
+          "medianMs": 518,
+          "p95Ms": 761,
+          "maxMs": 761
+        }
+      }
+    },
+    {
+      "people": 250,
+      "users": 10,
+      "seconds": 20,
+      "requests": 402,
+      "throughputPerSec": 20.1,
+      "medianMs": 364,
+      "p95Ms": 2030,
+      "maxMs": 3372,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 137,
+      "serverPeakRssMb": 613,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 1080,
+      "healthProbeMaxMs": 1778,
+      "byOperation": {
+        "person profile": {
+          "n": 50,
+          "medianMs": 259,
+          "p95Ms": 777,
+          "maxMs": 1721
+        },
+        "state (dashboard/grid/load)": {
+          "n": 176,
+          "medianMs": 355,
+          "p95Ms": 2030,
+          "maxMs": 2628
+        },
+        "holidays": {
+          "n": 43,
+          "medianMs": 208,
+          "p95Ms": 846,
+          "maxMs": 1583
+        },
+        "leave create+cancel": {
+          "n": 10,
+          "medianMs": 694,
+          "p95Ms": 2798,
+          "maxMs": 2798
+        },
+        "executive report": {
+          "n": 15,
+          "medianMs": 347,
+          "p95Ms": 1161,
+          "maxMs": 1161
+        },
+        "booking create+cancel": {
+          "n": 57,
+          "medianMs": 734,
+          "p95Ms": 2629,
+          "maxMs": 2894
+        },
+        "me": {
+          "n": 37,
+          "medianMs": 215,
+          "p95Ms": 621,
+          "maxMs": 1766
+        },
+        "MIS export": {
+          "n": 4,
+          "medianMs": 1548,
+          "p95Ms": 1920,
+          "maxMs": 1920
+        },
+        "executive Excel": {
+          "n": 6,
+          "medianMs": 691,
+          "p95Ms": 816,
+          "maxMs": 816
+        },
+        "MIS import preview": {
+          "n": 3,
+          "medianMs": 3266,
+          "p95Ms": 3372,
+          "maxMs": 3372
+        },
+        "activity log search": {
+          "n": 1,
+          "medianMs": 222,
+          "p95Ms": 222,
+          "maxMs": 222
+        }
+      }
+    },
+    {
+      "people": 250,
+      "users": 20,
+      "seconds": 20,
+      "requests": 524,
+      "throughputPerSec": 26.2,
+      "medianMs": 635,
+      "p95Ms": 1719,
+      "maxMs": 2974,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 127,
+      "serverPeakRssMb": 678,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 179,
+      "healthProbeMaxMs": 310,
+      "byOperation": {
+        "holidays": {
+          "n": 54,
+          "medianMs": 476,
+          "p95Ms": 1274,
+          "maxMs": 1291
+        },
+        "person profile": {
+          "n": 80,
+          "medianMs": 503,
+          "p95Ms": 1647,
+          "maxMs": 1740
+        },
+        "state (dashboard/grid/load)": {
+          "n": 248,
+          "medianMs": 740,
+          "p95Ms": 1652,
+          "maxMs": 2627
+        },
+        "booking create+cancel": {
+          "n": 72,
+          "medianMs": 1118,
+          "p95Ms": 2230,
+          "maxMs": 2974
+        },
+        "me": {
+          "n": 50,
+          "medianMs": 402,
+          "p95Ms": 879,
+          "maxMs": 1145
+        },
+        "MIS export": {
+          "n": 3,
+          "medianMs": 2476,
+          "p95Ms": 2839,
+          "maxMs": 2839
+        },
+        "leave create+cancel": {
+          "n": 8,
+          "medianMs": 1440,
+          "p95Ms": 2058,
+          "maxMs": 2058
+        },
+        "executive report": {
+          "n": 6,
+          "medianMs": 817,
+          "p95Ms": 1252,
+          "maxMs": 1252
+        },
+        "executive Excel": {
+          "n": 3,
+          "medianMs": 1032,
+          "p95Ms": 1897,
+          "maxMs": 1897
+        }
+      }
+    },
+    {
+      "people": 250,
+      "users": 40,
+      "seconds": 20,
+      "requests": 727,
+      "throughputPerSec": 36.4,
+      "medianMs": 1136,
+      "p95Ms": 2470,
+      "maxMs": 4315,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 3,
+      "errorSamples": [],
+      "serverCpuPct": 131,
+      "serverPeakRssMb": 690,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 178,
+      "healthProbeMaxMs": 258,
+      "byOperation": {
+        "holidays": {
+          "n": 64,
+          "medianMs": 595,
+          "p95Ms": 1863,
+          "maxMs": 2267
+        },
+        "me": {
+          "n": 64,
+          "medianMs": 575,
+          "p95Ms": 1714,
+          "maxMs": 2177
+        },
+        "person profile": {
+          "n": 133,
+          "medianMs": 801,
+          "p95Ms": 2162,
+          "maxMs": 2260
+        },
+        "state (dashboard/grid/load)": {
+          "n": 408,
+          "medianMs": 1305,
+          "p95Ms": 2454,
+          "maxMs": 3148
+        },
+        "leave create+cancel": {
+          "n": 4,
+          "medianMs": 2013,
+          "p95Ms": 2377,
+          "maxMs": 2377
+        },
+        "booking create+cancel": {
+          "n": 47,
+          "medianMs": 2036,
+          "p95Ms": 3188,
+          "maxMs": 4315
+        },
+        "activity log search": {
+          "n": 2,
+          "medianMs": 1264,
+          "p95Ms": 1264,
+          "maxMs": 1264
+        },
+        "executive Excel": {
+          "n": 2,
+          "medianMs": 2586,
+          "p95Ms": 2586,
+          "maxMs": 2586
+        },
+        "MIS export": {
+          "n": 1,
+          "medianMs": 2422,
+          "p95Ms": 2422,
+          "maxMs": 2422
+        },
+        "executive report": {
+          "n": 2,
+          "medianMs": 953,
+          "p95Ms": 953,
+          "maxMs": 953
+        }
+      }
+    },
+    {
+      "people": 500,
+      "users": 1,
+      "seconds": 20,
+      "requests": 284,
+      "throughputPerSec": 14.2,
+      "medianMs": 16,
+      "p95Ms": 311,
+      "maxMs": 526,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 111,
+      "serverPeakRssMb": 611,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 184,
+      "healthProbeMaxMs": 233,
+      "byOperation": {
+        "holidays": {
+          "n": 22,
+          "medianMs": 6,
+          "p95Ms": 8,
+          "maxMs": 10
+        },
+        "person profile": {
+          "n": 32,
+          "medianMs": 8,
+          "p95Ms": 18,
+          "maxMs": 20
+        },
+        "state (dashboard/grid/load)": {
+          "n": 117,
+          "medianMs": 15,
+          "p95Ms": 273,
+          "maxMs": 324
+        },
+        "booking create+cancel": {
+          "n": 37,
+          "medianMs": 45,
+          "p95Ms": 72,
+          "maxMs": 72
+        },
+        "leave create+cancel": {
+          "n": 20,
+          "medianMs": 19,
+          "p95Ms": 29,
+          "maxMs": 29
+        },
+        "executive report": {
+          "n": 20,
+          "medianMs": 300,
+          "p95Ms": 380,
+          "maxMs": 380
+        },
+        "me": {
+          "n": 17,
+          "medianMs": 6,
+          "p95Ms": 15,
+          "maxMs": 15
+        },
+        "activity log search": {
+          "n": 12,
+          "medianMs": 6,
+          "p95Ms": 10,
+          "maxMs": 10
+        },
+        "executive Excel": {
+          "n": 7,
+          "medianMs": 371,
+          "p95Ms": 526,
+          "maxMs": 526
+        }
+      },
+      "import": {
+        "workbookKb": 552,
+        "previewMs": 1206,
+        "applyMs": 7867,
+        "rssBeforeMb": 243,
+        "rssAfterMb": 453
+      }
+    },
+    {
+      "people": 500,
+      "users": 5,
+      "seconds": 20,
+      "requests": 172,
+      "throughputPerSec": 8.6,
+      "medianMs": 348,
+      "p95Ms": 1468,
+      "maxMs": 7566,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 125,
+      "serverPeakRssMb": 780,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 2119,
+      "healthProbeMaxMs": 2958,
+      "byOperation": {
+        "holidays": {
+          "n": 11,
+          "medianMs": 48,
+          "p95Ms": 548,
+          "maxMs": 548
+        },
+        "person profile": {
+          "n": 25,
+          "medianMs": 46,
+          "p95Ms": 705,
+          "maxMs": 790
+        },
+        "state (dashboard/grid/load)": {
+          "n": 86,
+          "medianMs": 352,
+          "p95Ms": 1241,
+          "maxMs": 4996
+        },
+        "executive report": {
+          "n": 17,
+          "medianMs": 459,
+          "p95Ms": 1046,
+          "maxMs": 1046
+        },
+        "booking create+cancel": {
+          "n": 16,
+          "medianMs": 1270,
+          "p95Ms": 5591,
+          "maxMs": 5591
+        },
+        "me": {
+          "n": 7,
+          "medianMs": 44,
+          "p95Ms": 388,
+          "maxMs": 388
+        },
+        "leave create+cancel": {
+          "n": 6,
+          "medianMs": 96,
+          "p95Ms": 828,
+          "maxMs": 828
+        },
+        "executive Excel": {
+          "n": 2,
+          "medianMs": 1348,
+          "p95Ms": 1348,
+          "maxMs": 1348
+        },
+        "MIS export": {
+          "n": 1,
+          "medianMs": 3480,
+          "p95Ms": 3480,
+          "maxMs": 3480
+        },
+        "MIS import preview": {
+          "n": 1,
+          "medianMs": 7566,
+          "p95Ms": 7566,
+          "maxMs": 7566
+        }
+      }
+    },
+    {
+      "people": 500,
+      "users": 10,
+      "seconds": 20,
+      "requests": 260,
+      "throughputPerSec": 13,
+      "medianMs": 664,
+      "p95Ms": 2175,
+      "maxMs": 3595,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 1,
+      "errorSamples": [],
+      "serverCpuPct": 131,
+      "serverPeakRssMb": 847,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 315,
+      "healthProbeMaxMs": 416,
+      "byOperation": {
+        "state (dashboard/grid/load)": {
+          "n": 115,
+          "medianMs": 826,
+          "p95Ms": 1791,
+          "maxMs": 2421
+        },
+        "holidays": {
+          "n": 28,
+          "medianMs": 69,
+          "p95Ms": 1140,
+          "maxMs": 1150
+        },
+        "me": {
+          "n": 30,
+          "medianMs": 281,
+          "p95Ms": 1100,
+          "maxMs": 1299
+        },
+        "booking create+cancel": {
+          "n": 27,
+          "medianMs": 1449,
+          "p95Ms": 2803,
+          "maxMs": 3595
+        },
+        "person profile": {
+          "n": 35,
+          "medianMs": 299,
+          "p95Ms": 1362,
+          "maxMs": 1582
+        },
+        "executive report": {
+          "n": 7,
+          "medianMs": 1011,
+          "p95Ms": 1606,
+          "maxMs": 1606
+        },
+        "leave create+cancel": {
+          "n": 11,
+          "medianMs": 919,
+          "p95Ms": 2706,
+          "maxMs": 2706
+        },
+        "executive Excel": {
+          "n": 3,
+          "medianMs": 2175,
+          "p95Ms": 3399,
+          "maxMs": 3399
+        },
+        "activity log search": {
+          "n": 3,
+          "medianMs": 47,
+          "p95Ms": 769,
+          "maxMs": 769
+        },
+        "MIS export": {
+          "n": 1,
+          "medianMs": 2464,
+          "p95Ms": 2464,
+          "maxMs": 2464
+        }
+      }
+    },
+    {
+      "people": 500,
+      "users": 20,
+      "seconds": 20,
+      "requests": 197,
+      "throughputPerSec": 9.9,
+      "medianMs": 2179,
+      "p95Ms": 4142,
+      "maxMs": 6288,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 138,
+      "serverPeakRssMb": 1031,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 493,
+      "healthProbeMaxMs": 774,
+      "byOperation": {
+        "holidays": {
+          "n": 17,
+          "medianMs": 991,
+          "p95Ms": 1815,
+          "maxMs": 1815
+        },
+        "me": {
+          "n": 12,
+          "medianMs": 1094,
+          "p95Ms": 2451,
+          "maxMs": 2451
+        },
+        "person profile": {
+          "n": 23,
+          "medianMs": 1664,
+          "p95Ms": 2708,
+          "maxMs": 3225
+        },
+        "state (dashboard/grid/load)": {
+          "n": 95,
+          "medianMs": 2179,
+          "p95Ms": 3522,
+          "maxMs": 4142
+        },
+        "booking create+cancel": {
+          "n": 39,
+          "medianMs": 3200,
+          "p95Ms": 6020,
+          "maxMs": 6288
+        },
+        "executive report": {
+          "n": 3,
+          "medianMs": 2090,
+          "p95Ms": 2258,
+          "maxMs": 2258
+        },
+        "MIS export": {
+          "n": 1,
+          "medianMs": 4843,
+          "p95Ms": 4843,
+          "maxMs": 4843
+        },
+        "leave create+cancel": {
+          "n": 6,
+          "medianMs": 3135,
+          "p95Ms": 3704,
+          "maxMs": 3704
+        },
+        "executive Excel": {
+          "n": 1,
+          "medianMs": 3360,
+          "p95Ms": 3360,
+          "maxMs": 3360
+        }
+      }
+    },
+    {
+      "people": 500,
+      "users": 40,
+      "seconds": 20,
+      "requests": 195,
+      "throughputPerSec": 9.8,
+      "medianMs": 4597,
+      "p95Ms": 9035,
+      "maxMs": 11110,
+      "errorRatePct": 0,
+      "expectedConflictsOrRefusals": 0,
+      "errorSamples": [],
+      "serverCpuPct": 160,
+      "serverPeakRssMb": 1056,
+      "dbConnectionsPeak": 5,
+      "healthProbeP95Ms": 417,
+      "healthProbeMaxMs": 662,
+      "byOperation": {
+        "holidays": {
+          "n": 21,
+          "medianMs": 1663,
+          "p95Ms": 5387,
+          "maxMs": 5963
+        },
+        "me": {
+          "n": 10,
+          "medianMs": 2352,
+          "p95Ms": 4711,
+          "maxMs": 4711
+        },
+        "person profile": {
+          "n": 35,
+          "medianMs": 3357,
+          "p95Ms": 6238,
+          "maxMs": 6296
+        },
+        "state (dashboard/grid/load)": {
+          "n": 103,
+          "medianMs": 4962,
+          "p95Ms": 8391,
+          "maxMs": 9154
+        },
+        "booking create+cancel": {
+          "n": 23,
+          "medianMs": 6672,
+          "p95Ms": 10621,
+          "maxMs": 11110
+        },
+        "MIS export": {
+          "n": 1,
+          "medianMs": 4834,
+          "p95Ms": 4834,
+          "maxMs": 4834
+        },
+        "leave create+cancel": {
+          "n": 1,
+          "medianMs": 7332,
+          "p95Ms": 7332,
+          "maxMs": 7332
+        },
+        "executive report": {
+          "n": 1,
+          "medianMs": 6659,
+          "p95Ms": 6659,
+          "maxMs": 6659
+        }
+      }
+    }
+  ]
+}

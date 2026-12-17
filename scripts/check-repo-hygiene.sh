@@ -17,7 +17,7 @@ check "Environment files are tracked" '(^|/)\.env($|\.)' '(^|/)\.env\.example$'
 check "Spreadsheets outside the synthetic fixtures are tracked" '\.(xlsx|xlsm|xlsb|xls|csv)$' '^tests/fixtures/synthetic/'
 check "SQL dumps outside prisma/migrations are tracked" '\.sql$' '^prisma/migrations/'
 check "Key or certificate files are tracked" '\.(pem|key|p12|pfx|ppk)$|(^|/)id_(rsa|ed25519|ecdsa)'
-check "Backups are tracked" '(^|/)backups?/|\.(bak|dump)$'
+check "Backups are tracked" '(^|/)(pulse-)?backups?/|\.(bak|dump|enc)$|\.sql\.gz|(^|/)pulse-[a-z0-9_]+-[0-9]{8}T[0-9]{6}Z'
 check "Prototype data files are tracked" '(^|/)(seed\.js|Pulse\.html|expected-[0-9-]+\.json)$'
 
 if [ "$fail" -ne 0 ]; then echo "Repository hygiene check FAILED"; exit 1; fi

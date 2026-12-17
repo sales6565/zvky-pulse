@@ -35,6 +35,9 @@ handoff/
 *.sql.gz
 *.dump
 backups/
+pulse-backups/
+*.enc
+*.sql.gz.sha256
 !prisma/migrations/**/*.sql
 
 # Uploads & logs
@@ -60,3 +63,6 @@ Thumbs.db
 # Claude local settings
 .claude/settings.local.json
 apps/server/src/generated/
+
+# Release artifacts (scripts/build-release.sh)
+release/

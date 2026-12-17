@@ -33,9 +33,11 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed/seed.ts",
-    "admin:recover": "node apps/server/dist/cli/admin-recover.js"
+    "admin:recover": "node apps/server/dist/cli/admin-recover.js",
+    "retention": "node apps/server/dist/cli/retention.js"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.63.0",
     "@types/node": "22.20.8",
