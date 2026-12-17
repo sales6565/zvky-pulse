@@ -166,5 +166,18 @@ Recommended at deployment (Phase 8): give the application's database user no UPD
 - MIS endpoints audit refusals (`denied`) and failures; the application-wide route-level audit gap remains for Phase 7.
 - Dependencies: `glob` 15.0.5 override; `npm audit` reports 0 vulnerabilities.
 
+## Phase 6 implemented controls
+- Executive report: every route (screen data, print/PDF, Excel, access list) checks the access list on the server;
+  the admin role alone never opens it and nobody can change their own access (P-48). Refusals are audited and the
+  403 body carries no report data. Grants and revocations apply on the next request (access reloaded each request).
+- Report parameters are validated strictly (weeks 4/6/8, ISO date within 366 days); the report is computed from the
+  already-bounded planning state, so its cost does not depend on user input. Excel text cells go through `safeText`
+  (no formulas); the PDF is the browser's print of escaped React output.
+- Activity log: read-only (no update/delete route), filters validated (identifier patterns, at most 200 rows per
+  page, content filters limited to a one-year range); values were sanitised when written.
+- Settings: only operational keys are editable, each validated, version-checked and audited; no secrets live in the
+  settings table and none are shown. Calculation rules are read-only.
+- Import detail never offers the workbook (not stored) and never returns the parsed payload or fingerprint.
+
 ## Reporting a vulnerability
 Contact the ZVKY PULSE technical owner (to be named) — do not open a public issue.

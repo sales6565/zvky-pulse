@@ -71,13 +71,24 @@ Phases 0–4 approved (Phase 4 on 2026-12-17). Phase 5 report: `docs/phase-5/PHA
 - New interpretations P-31…P-43; open P-44 (round-trip holidays) and P-45 (auto project mapping, spec vs owner).
   Local commits only; nothing from Phase 5 pushed.
 
+### 2026-12-17 — session 1, continued (Phase 6)
+- Owner approved Phase 5, P-45 (confirmed mappings only), P-44 (no false holidays), P-35 (closure off by default);
+  the six Phase 5 commits were pushed and CI run 49995461200 passed on MariaDB 10.6 and 10.11.
+- Built: mapping provenance + migration `20261217120000_phase6_mapping_provenance`; ambiguous-holiday and
+  missing-project confirmations; `@pulse/calc`; executive report (access list, Excel, print-to-PDF, Manage access);
+  activity-log viewer; import detail; Settings; Tutorials. Fixed: an administrator could grant themselves executive
+  access (P-48).
+- Tests: unit 118, DB 118 (+2 perf on request), private reference 30, e2e 42 (+5 screenshot/perf jobs) — all pass.
+  Baseline unchanged. Performance in the report §24.
+- New interpretations P-46…P-53. Local commits only; nothing from Phase 6 pushed.
+
 ### Next
-1. Owner reviews `docs/phase-5/PHASE5_REPORT.md`; approves pushing the Phase 5 commits; then verify CI on
-   MariaDB 10.6 and 10.11 (the Phase 5 migration runs there for the first time).
-2. Owner decides P-44, P-45, the P-35 default and confirms P-22…P-26, P-28, P-30, P-31…P-43.
+1. Owner reviews `docs/phase-6/PHASE6_REPORT.md`; approves pushing the Phase 6 commits; then verify CI on
+   MariaDB 10.6 and 10.11 (the Phase 6 migration runs there for the first time).
+2. Owner confirms P-21…P-43 (matrix in the report §26) and P-46…P-53.
 3. MIS team reviews a generated export (B-08) and explains the second Producers table (B-07).
-4. Owner sends GoDaddy hosting specifications, Google Workspace domains (B-15a) and 2027 holidays (B-14).
-5. On approval, Phase 6 (executive report and administration) — proposal in the report §28.
+4. Owner sends GoDaddy hosting specifications, Google Workspace domains (B-15a), 2027 holidays (B-14), retention (B-19).
+5. On approval, Phase 7 (security, performance and quality hardening) — proposal in the report §30.
 
 ### Environment notes for future sessions
 - The handoff is not in Git. A new session needs the ZIP again (owner upload) → unzip to `handoff/`.
@@ -105,3 +116,7 @@ Phases 0–4 approved (Phase 4 on 2026-12-17). Phase 5 report: `docs/phase-5/PHA
   synthetic sample export: reseed, then `SCREENSHOT_DIR=$PWD/docs/phase-5/screenshots npx playwright test zzz-mis`
   (writes `tests/fixtures/synthetic/mis-export-sample/`). Performance: `PHASE5_PERF_OUT=<file.json> npx vitest run
   --project db apps/server/test/mis-perf.integration.test.ts`.
+- Phase 6: screenshots — reseed, then `SCREENSHOT_DIR=$PWD/docs/phase-6/screenshots npx playwright test zzzz-phase6
+  --grep-invert "import history"` (the import-detail shot needs import history, i.e. after the MIS suite). This also
+  writes `tests/fixtures/synthetic/executive-report-sample/`. Performance: `PHASE6_PERF_OUT=<file.json> node
+  --expose-gc node_modules/vitest/vitest.mjs run --project db apps/server/test/reports-perf.integration.test.ts`.

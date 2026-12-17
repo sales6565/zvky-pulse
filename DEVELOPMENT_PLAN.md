@@ -53,7 +53,15 @@ Report: `docs/phase-5/PHASE5_REPORT.md`. MIS import centre (preview, conflicts, 
 leave-tracker import, import history, snapshots and What changed, MIS export in the MIS layout, workbook upload
 safety, round-trip and MariaDB baseline tests, performance at 105/150/250 people. Open: P-44, P-45, B-07, B-08.
 
-## Phase 6 — proposal (starts only after Phase 5 approval)
+## Phase 6 — delivered (2026-12-17, awaiting approval)
 
-Executive report (access list, 4/6/8 weeks, five pages, PDF and Excel export, manage access), activity-log viewer,
-settings screens for master lists and policies, tutorials rewritten by role. See `docs/phase-5/PHASE5_REPORT.md` §28.
+Report: `docs/phase-6/PHASE6_REPORT.md`. P-44 (no false holidays on round trip), P-45 (mapping provenance), P-35
+(closure off by default); executive report (access list, 4/6/8 weeks, PDF via print, Excel, manage access);
+activity-log viewer; import history detail; Settings (personal vs organisation); tutorials by role; `@pulse/calc`
+shared by browser and server. Open: P-46…P-53, B-07, B-08, B-19.
+
+## Phase 7 — proposal (starts only after Phase 6 approval)
+
+Security review and hardening (route-level refusal audit, dependency and header review, session and CSRF
+re-tests, threat model), performance and accessibility pass, feature-parity gaps, retention (B-19), MariaDB
+privilege split for the activity log. See `docs/phase-6/PHASE6_REPORT.md` §30.

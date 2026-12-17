@@ -4,6 +4,12 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
 
 ## [Unreleased]
 ### Added
+- Phase 6: executive report (access list separate from roles, 4/6/8 weeks, five report pages plus utilisation and
+  workload, Excel export, PDF through the browser's print dialog, Manage access), activity-log viewer with filters
+  and detail, MIS import history detail panel, Settings page (personal preferences; audited organisation settings),
+  role-based Tutorials, project-mapping provenance (migration `20261217120000_phase6_mapping_provenance`), ambiguous
+  holiday confirmation and missing-project closure confirmation on import, `@pulse/calc` package, Phase 6
+  performance measurement, screenshots and a synthetic executive report workbook.
 - Phase 5: MIS import centre (upload both MIS workbooks, preview, conflict decisions, apply once in one
   transaction, stale-preview refresh, history), leave-tracker import, snapshots and What changed, Export for MIS
   (Studio Planner and Running Project List in the MIS layout, learned MIS colour rules), workbook upload safety
@@ -55,6 +61,8 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
   - Server: team-scoped training/internal/idle (`bookings.edit_team`), leave create/edit/cancel, national
     holidays, per-user working date / chart style / sound, bounded `/api/state` history.
 ### Changed
+- Phase 6: closing projects missing from the Running Project List is off by default (P-35); imported client
+  bookings reuse only person-confirmed project mappings (P-45); planning calculations moved to `@pulse/calc`.
 - Phase 5: MIS import inserts booking ranges in one statement per person (apply about 45% faster); `db:seed --reset` also clears imports and snapshots; the Booked card drill-down includes internal work (P-27).
 - Admin recovery command is compiled into the server build and runs with production dependencies only
   (`npm run admin:recover`).
@@ -65,5 +73,6 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
 ### Fixed
 - Seeding a freshly migrated database (settings upsert).
 ### Security
+- Phase 6: nobody, a Super Administrator included, can change their own executive report access (P-48).
 - Phase 5: `glob` pinned to 15.0.5 via overrides (`npm audit`: 0 vulnerabilities); spreadsheet formula-injection guard on export; MIS endpoints audit refusals.
 - npm overrides pin patched `unzipper`, `uuid` and `effect`.

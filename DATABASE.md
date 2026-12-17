@@ -128,6 +128,12 @@ read; apply refuses if changed), `expires_at DATETIME(3)` (`misPreviewHours`, de
 **Raw workbooks are never stored**; no contact columns are ever read. Settings added in Phase 5: `misFormat`
 (learned MIS colour rules, P-31), `misPreviewHours`.
 
+Phase 6 (`20261217120000_phase6_mapping_provenance`): `allocations.mapping_source` ENUM
+(`manual`, `carried`, `review`, `none`) records how a client booking got its project (P-45); existing auto-mapped rows
+were set to `review`, rows with a project and no flag to `manual`. Settings edited from the Settings screen (P-49):
+`studioTimeZone`, `bookingHistoryPolicy`, `stateHistoryDays`, `misPreviewHours` (each row keeps `version`,
+`updated_at`, `updated_by`). Executive report access uses the Phase 2 `report_access` table.
+
 **snapshots** — `id DATE PK` (as-of), `import_id → imports`, `data JSON` (start, days, codes, grid,
 lightweight masters; ~30–60 KB), `created_at`.
 

@@ -239,6 +239,19 @@ content under this file's IDs; code comments use this file's IDs.
 
 Remaining interpretations (P-21 to P-43) are presented in the Phase 6 report and are not approved by default.
 
+## Phase 6 interpretations (proposed 2026-12-17, not approved until the owner says so)
+
+| ID | Interpretation | Basis |
+|---|---|---|
+| P-46 | **PDF = the browser's print dialog.** "Export PDF" re-fetches the report (audited as `report.executive.export`, format `pdf`) and opens the print dialog on A4 landscape pages with branding, title, period, filters, generation time and page numbers (CSS `@page` counters; Chromium-based browsers show them, Firefox and Safari may not). No server PDF library and no headless Chromium (GoDaddy capabilities unknown); full Unicode through the browser's fonts. Pulse records that the print layout was produced, not whether the user saved a file. Excel uses ExcelJS (already pinned), text cells only, no formulas. | Owner Phase 6 §6 |
+| P-47 | **The executive report follows the header working date**, like every planning screen (prototype). The date must be within 366 days of today; the period is 4, 6 or 8 weeks (default 6) from the Monday of that week. "Capacity changes" compares the period with the one before it; figures before the loaded history (`stateHistoryDays`) are marked *partial*. | Doc 02; prototype `S.date` |
+| P-48 | **Nobody changes their own executive report access** — a Super Administrator included — so the admin role alone never opens the report. Super Administrators manage the list for others; the owner (bootstrap administrator) keeps access. Found and fixed in Phase 6 (before: an administrator could add themselves). | Owner: "A Super Administrator role alone must not bypass" |
+| P-49 | **Organisation settings screen.** Editable (`settings.manage`, Super Administrators): studio time zone (IANA name), past-day protection (`bookingHistoryPolicy.lockPast`), planning history window (90–3650 days) and MIS preview expiry (1–168 h). Each change is validated, version-checked (409 `STALE`), audited (`setting.update`, old and new value) and refreshes every open screen. Calculation rules (working week, long-idle and ending-soon thresholds, status colours) are shown read-only. Reading the settings is open to every signed-in user (no secrets are stored there). Master data, holidays, client colours, users, executive access and the MIS format stay on their existing screens, linked from Settings. | Owner Phase 6 §9 |
+| P-50 | **Activity-log filters.** Date range, person, action group, entity type, resource, client, project and outcome; 50 rows per page (max 200), newest first, keyset paging. Client and project filters search inside the recorded values, so they need a date range of at most one year. Records stay read-only (no edit or delete route). | Owner Phase 6 §7 |
+| P-51 | **Tutorials rewritten for production**, grouped by role (Management, Producers, Leads, MIS, Administrators, plus topics for everyone) with the keyboard shortcuts. The prototype text is not copied (it names real people, P-28). Every group is readable by every user; the reader's role is selected first. | Doc 02; P-28 |
+| P-52 | **Settings and Activity log open from the profile menu**, so the navigation stays at 8 items (X8). | X8 |
+| P-53 | **Renaming master data** (department, skill, level, software) renames it on every resource that uses it and in teams; removal is refused while in use. Snapshots and the activity log keep the old name, but screens and reports for past dates show the current name. Keeping the name as it was on each date would need versioned master data — a possible later enhancement, not built. | Owner Phase 6 §10 |
+
 ## Open business decisions
 
 | ID | Question | Ask | Needed by |
@@ -251,7 +264,7 @@ Remaining interpretations (P-21 to P-43) are presented in the Phase 6 report and
 | B-16 | Go-live data: import the latest MIS pair (handoff recommendation) or migrate the prototype seed? | Owner | Phase 9 |
 | B-17 | Is `pulse.zvky.com` confirmed; who controls DNS? Staging subdomain wanted? | Owner | Phase 8 |
 | B-18 | Backup expectations (acceptable data loss / downtime) and off-server backup location | Owner | Phase 8 |
-| B-19 | Data retention for activity log, import records and departed staff | Owner | Phase 6 |
+| B-19 | Data retention for activity log, import records and departed staff (nothing is purged yet except expired import previews) | Owner | Before production |
 | B-15a | (still open) The exact Google Workspace domain list — sign-in in production stays impossible until it is set | Owner | Phase 8 |
 
 ## Prototype vs specification discrepancy matrix (X1–X12)

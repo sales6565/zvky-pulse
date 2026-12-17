@@ -135,7 +135,7 @@ as a data store, any runtime dependency on Claude or another AI API.
 - No hard deletes: resources → mark as left; projects → close/archive/reopen; clients → archive.
 
 ## Planning screens (Phase 4) — do not weaken
-- Every planning figure on every screen comes from `apps/web/src/lib/calc.ts` on the one engine matrix
+- Every planning figure on every screen comes from `@pulse/calc` (`packages/calc`, re-exported by `apps/web/src/lib/calc.ts`) on the one engine matrix
   (`data/studio.tsx`). Never add a screen-specific formula; a private reference test pins the module to the baseline.
 - Training/internal/idle and set day status: `bookings.edit_any`, or `bookings.edit_team` with the person in one of
   the user's explicitly assigned teams (P-12/P-21). Leave sits on top of bookings and never removes them.
@@ -159,6 +159,18 @@ as a data store, any runtime dependency on Claude or another AI API.
 - MIS export acceptance is not claimed until the MIS team reviews a generated workbook (B-08). Open: P-44, P-45.
 - MIS DB tests must leave the seed intact: use `test/support/planning-tables.ts` (backup/wipe/restore).
 
+## Reports and administration (Phase 6) — do not weaken
+- The executive report (screen data, print/PDF, Excel, access list) is served only to users on `report_access`,
+  checked on the server every request. The admin role never bypasses it and nobody changes their own access (P-48).
+  Report figures come from `@pulse/calc` `executiveReport` — never a separate formula.
+- PDF is the browser's print of the report pages (P-46); do not add a server PDF renderer or headless Chromium
+  without approval. Excel text goes through `safeText`; no formulas.
+- The activity log is read-only: never add an update/delete route. Filters stay bounded (P-50).
+- Organisation settings: only the keys in `services/settings.ts` are editable (validated, version-checked, audited);
+  calculation rules stay read-only; never store or show secrets there. Personal preferences stay per user (P-49).
+- Imported client bookings reuse only person-confirmed project mappings (`mapping_source`, P-45); ambiguous
+  holidays and missing-project closures need explicit confirmation (P-44, P-35).
+
 ## Repository layout
 
 ```
@@ -167,13 +179,14 @@ apps/server/       Express API; also serves apps/web/dist in production
 packages/core/     PulseCore engine: verbatim TS port of app.js 1–747 (no Prettier, relaxed lint)
 packages/xlsx/     ExcelJS-backed reader with the SheetJS API subset the engine uses
 packages/shared/   Shared types and zod schemas (API contracts)
+packages/calc/     Screen calculations + executive report on the engine matrix (browser and server)
 prisma/            schema.prisma, migrations/ (forward-only), seed/ (synthetic only, guarded)
 tests/support/     handoff loader (legacy engine), synthetic MIS generator, comparison helpers
 tests/synthetic/   CI-safe pipeline tests on synthetic MIS data
 tests/reference/   PRIVATE real-data tests: baseline + legacy equivalence (skip without handoff/)
 tests/e2e/         Playwright suites against the built app
 scripts/           fixtures, repo hygiene check; later build, backup, restore, deploy helpers
-docs/              phase reports (docs/phase-0 … docs/phase-5, incl. screenshots)
+docs/              phase reports (docs/phase-0 … docs/phase-6, incl. screenshots)
 .github/workflows/ ci.yml (build + test only); deploy workflows arrive in Phase 8
 handoff/           LOCAL ONLY, git-ignored: unpacked handoff package
 ```

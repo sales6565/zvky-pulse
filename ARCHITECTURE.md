@@ -20,7 +20,7 @@ Node.js process: Express (TS)  — serves apps/web/dist and /api
    routes → services → repositories (Prisma) ; services call @pulse/core
    services: one DB transaction per write; version check; activity_log row; bump data_version
    imports:  @pulse/xlsx (ExcelJS, in memory) → core.parsePlanner/parseRunning/incomingFrom/mergeImport
-   exports:  ExcelJS (MIS planner + running list, executive Excel), jsPDF + Unicode font (executive PDF)
+   exports:  ExcelJS (MIS planner + running list, executive Excel); executive PDF = browser print (P-46)
    ▼
 Prisma 7 Client + @prisma/adapter-mariadb (pure JS driver)  ──►  MariaDB ≥10.6
 Google Workspace OIDC (openid-client + jose JWKS check) ◄── /api/auth/login, /api/auth/callback
@@ -33,8 +33,9 @@ Google Workspace OIDC (openid-client + jose JWKS check) ◄── /api/auth/logi
 | `packages/core` | Ported PulseCore: dates, parsing, merge, matrix, metrics, availability, allocation, warnings, snapshots/diffs, colours. Pure, no I/O; the workbook API object is passed in | — |
 | `packages/xlsx` | ExcelJS-backed reader exposing the SheetJS subset the engine uses (T-13); size limit, zip check, no disk writes | exceljs, core types |
 | `packages/shared` | zod schemas, API types, permission map (role → capabilities) | core types |
-| `apps/server` | Express app, auth, RBAC, services, repositories, import/export, PDF | core, shared, Prisma |
-| `apps/web` | React UI ported from the prototype (same CSS tokens/classes) | core, shared |
+| `packages/calc` | Screen calculations on the engine matrix (`calc.ts`, moved from the web app in Phase 6) and the executive report (`executive.ts`); shared by the browser and the server so reports and screens cannot differ | core |
+| `apps/server` | Express app, auth, RBAC, services, repositories, import/export | core, calc, shared, Prisma |
+| `apps/web` | React UI ported from the prototype (same CSS tokens/classes) | core, calc, shared |
 
 ## Key design choices
 - **State model:** the server loads the full dataset (small) and builds the engine's `state`
@@ -113,6 +114,14 @@ features, salary/cost/rate data.
 - Workbooks: `@pulse/xlsx` `inspectZip` guards every upload before ExcelJS; `mis-write.ts` writes the MIS layout;
   `mis-format.ts` learns the MIS colour rules (stored as the `misFormat` setting).
 - No queue, worker, Redis or temporary files: a 250-person first import commits in about 6 s in-process.
+
+## Phase 6 implementation status
+- `@pulse/calc`: the planning calculations moved out of the web app so the server computes the executive report
+  with exactly the module the screens use (`apps/web/src/lib/calc.ts` re-exports it). No formula changed.
+- `services/reports.ts` + `routes/reports.ts`: access check, report, Excel (`@pulse/xlsx` `table-write.ts`), audit.
+- PDF: the report pages are print-styled (A4 landscape, page counters); no server-side renderer (P-46).
+- `services/settings.ts`: organisation settings (P-49). Activity log filters in `services/users.ts`.
+- Web: executive report, activity log, import detail, Settings (`/settings`) and Tutorials pages.
 
 ## Calculation note: status codes vs. ranking weights (X11)
 The engine has two different number sets that the handoff's doc 04 §1 shows side by side:

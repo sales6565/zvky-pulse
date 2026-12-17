@@ -116,3 +116,14 @@ the row memoisation and scroll change).
 
 MIS tests back up the planning tables and restore them afterwards, so later suites see the seed unchanged.
 Performance: see `docs/phase-5/PHASE5_REPORT.md` §19 and `docs/phase-5/perf-results.json`.
+
+## Phase 6 results (2026-12-17)
+| Suite | Result |
+|---|---|
+| Unit | **118 passed** — adds the executive-access self-change rule and the table-workbook writer (Unicode, no formulas, sheet names) |
+| Database integration | **118 passed**, 2 skipped (performance runs, `PHASE5_PERF_OUT` / `PHASE6_PERF_OUT`) — adds mapping provenance and P-44/P-35 (7 + 2), executive report (reconciliation with `/api/state`, refusals incl. a Super Administrator, self-grant refused, immediate grant/revoke, Excel without formulas, audit of exports, bad parameters), settings (validation, version conflict, refusals audited, fixed keys), activity-log filters and paging, import detail access |
+| Reference (private) | **30 passed** — executive report on the 8 Dec baseline (92/8/5/0 etc.), real-data round trip with no false holidays |
+| End-to-end | **42 passed**, 5 skipped (screenshot/performance jobs) — adds the Phase 6 suite: executive report (periods, Excel, print-to-PDF, access list), viewer lock and API refusal, activity log, import detail, settings, tutorials, tablet and dark mode |
+| Lint / format / typecheck / build / hygiene / `npm audit` | clean |
+
+Performance: `docs/phase-6/PHASE6_REPORT.md` §24 and `docs/phase-6/perf-results.json`.

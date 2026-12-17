@@ -189,3 +189,22 @@ Workbooks are sent as `{ name, data }` with base64 `data` in JSON (per-route lim
 | `GET /api/mis/changes?base&target&from` | same | What changed between two snapshots |
 | `GET /api/mis/export?which=planner\|running&start=YYYY-MM-DD&weeks=4\|6\|8` | `mis.export` | Download the workbook (audited) |
 | `GET /api/mis/format` · `POST /api/mis/format {file, version}` · `POST /api/mis/format/reset {version}` | `mis.export` | Learned MIS colour rules (P-31) |
+
+## Implemented in Phase 6 (executive report, activity log, settings)
+Errors: 403 `REPORT_LOCKED` (not on the executive access list; audited as denied), 422 `INVALID` (bad parameters,
+date more than 366 days from today, content filter without a date range of at most a year), 409 `STALE` (setting
+changed by someone else), 403 `FORBIDDEN`.
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| `GET /api/reports/executive?weeks=4\|6\|8&date=YYYY-MM-DD&purpose=view\|print` | executive access list (not the role) | Report figures from `@pulse/calc` on the engine matrix; `purpose=print` is the PDF export (audited `report.executive.export`, format `pdf`) |
+| `GET /api/reports/executive/export?weeks&date` | executive access list | Excel workbook, 7 sheets, text cells only (audited, format `xlsx`) |
+| `GET /api/reports/executive/access` | executive access or Super Administrator | Who is on the list (owner marked) |
+| `PUT /api/admin/users/:id/executive-access {version, access}` | Super Administrator, never for yourself (P-48) | Grant / revoke; owner keeps access; audited |
+| `GET /api/admin/audit?from&to&userId&action&entityType&resource&client&project&outcome&before&limit` | `audit.view` | Activity log, newest first, keyset paging (P-50) |
+| `GET /api/admin/audit/actors` | `audit.view` | People who appear in the log (for the filter) |
+| `GET /api/admin/settings` | signed in | Editable organisation settings (value, version, last change) and fixed calculation settings |
+| `PUT /api/admin/settings/:key {version, value}` | `settings.manage` | `studioTimeZone`, `bookingHistoryPolicy`, `stateHistoryDays`, `misPreviewHours` (P-49); audited `setting.update` |
+| `GET /api/mis/imports/:id` (extended) | `mis.import` or `mis.reconcile` | Adds uploader/applier names, snapshot, audit trail and `fileRetained: false` for the detail panel |
+
+There is no route that edits or deletes activity-log records.

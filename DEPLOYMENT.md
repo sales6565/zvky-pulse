@@ -78,6 +78,9 @@ Workspace (`hd`) claim and the e-mail domain on the server.
    permissions, projects, teams and executive-report access. Users sign in with Google once invited; Pulse
    sends no e-mail, so tell them.
 
+The first administrator is also the executive report owner and keeps access. Nobody can change their own
+executive report access (P-48), so a second administrator who needs the report is added to the list by the owner.
+
 The bootstrap works **once**. Deactivating or demoting administrators later never re-opens it, and the
 last active administrator can be neither deactivated nor demoted.
 
@@ -99,6 +102,10 @@ the account as an *invited* Super Administrator, or promotes and re-activates th
 writes an `admin.recovery` audit row attributed to "server console (admin recovery)". The person then signs
 in with Google as usual. Without SSH (shared hosting), run it with the hosting provider's terminal or
 "run script" feature, or ask the developer to do it during a supervised session.
+
+## Executive report PDF (Phase 6)
+"Export PDF" uses the browser's print dialog ("Save as PDF"); the server needs no PDF library, fonts or headless
+browser. Page numbers print in Chromium-based browsers (Chrome, Edge); Firefox and Safari may omit them.
 
 ## Hosting questions (please answer before Phase 8)
 
