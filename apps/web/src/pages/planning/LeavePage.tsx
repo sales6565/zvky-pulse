@@ -4,8 +4,8 @@
  * navigation). Leave and holidays reduce availability but are never counted as idle. Leave never removes
  * bookings. No HR approval, balances or payroll (owner instruction). Leave-tracker import is Phase 5.
  */
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { fmt, key } from '@pulse/core';
 import { useAuth } from '../../auth/AuthContext';
 import { ErrorBlock, LoadingBlock } from '../../components/planning';
@@ -38,6 +38,14 @@ export function LeavePage() {
     b: '',
     year: '',
   });
+  const [qs, setQs] = useSearchParams();
+  useEffect(() => {
+    const t = qs.get('tab');
+    if (t === 'board' || t === 'list' || t === 'holidays') {
+      setU({ tab: t });
+      setQs({}, { replace: true });
+    }
+  }, [qs, setQs, setU]);
   const leaves = useMemo(() => (c ? allLeave(c) : []), [c]);
   if (error && !c) return <ErrorBlock message={error} onRetry={reload} />;
   if (!c) return <LoadingBlock label="Loading leave…" />;

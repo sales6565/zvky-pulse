@@ -4,7 +4,7 @@
  * The browser decides nothing: every count, conflict and refusal comes from the server.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { fmt } from '@pulse/core';
 import { useAuth } from '../../auth/AuthContext';
 import { ErrorBlock, FormError, LoadingBlock, plural, useToast } from '../../components/planning';
@@ -13,6 +13,7 @@ import { Icon } from '../../icons';
 import { ApiError } from '../../lib/api';
 import { playSound } from '../../lib/sound';
 import { MisExportButton } from './MisExportModal';
+import { ImportDetail } from './ImportDetail';
 import {
   fileToUpload,
   kb,
@@ -871,6 +872,15 @@ function History({
   error: string | null;
   onRetry: () => void;
 }) {
+  // ?history=<id> (from the activity log) opens that import's detail.
+  const [qs, setQs] = useSearchParams();
+  const fromLink = Number(qs.get('history')) || null;
+  const [openId, setOpenId] = useState<number | null>(null);
+  const shown = openId ?? fromLink;
+  const close = () => {
+    setOpenId(null);
+    if (fromLink) setQs({}, { replace: true });
+  };
   return (
     <div className="sec" data-testid="imp-history">
       <div className="sec-h">
@@ -903,7 +913,13 @@ function History({
               {rows.map((r) => {
                 const c = (r.counts ?? {}) as Record<string, number>;
                 return (
-                  <tr key={r.id}>
+                  <tr
+                    key={r.id}
+                    className="click"
+                    onClick={() => setOpenId(r.id)}
+                    title="Show details"
+                    data-testid={`imp-row-${r.id}`}
+                  >
                     <td className="num small">{new Date(r.createdAt).toLocaleString()}</td>
                     <td className="small">{r.kind === 'leave' ? 'Leave tracker' : 'MIS pair'}</td>
                     <td className="small">
@@ -928,6 +944,7 @@ function History({
           </table>
         </div>
       )}
+      {shown && <ImportDetail id={shown} onClose={close} />}
     </div>
   );
 }

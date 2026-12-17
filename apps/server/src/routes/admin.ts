@@ -2,6 +2,7 @@
  * Administration API (server-enforced permissions; see API.md).
  *  users.manage: /api/admin/users…, /api/admin/scope-options, /api/admin/permissions-catalog
  *  audit.view:   /api/admin/audit
+ *  any user:     GET /api/admin/settings (read-only view); settings.manage: PUT /api/admin/settings/:key
  */
 import { Router, type Request } from 'express';
 import { z } from 'zod';
@@ -23,8 +24,10 @@ import {
   type ScopeOptions,
 } from '@pulse/shared';
 import type { Db } from '../db.js';
-import { ah, requirePermission } from '../auth/middleware.js';
+import { AppError } from '../errors.js';
+import { ah, requireAuth, requirePermission } from '../auth/middleware.js';
 import * as users from '../services/users.js';
+import * as orgSettings from '../services/settings.js';
 
 const idParam = z.coerce.number().int().positive();
 const actor = (req: Request): users.Actor => ({
@@ -211,6 +214,8 @@ export function adminRouter(deps: { db: Db }): Router {
     });
   });
 
+  const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+  const entityKey = z.string().regex(/^[A-Za-z0-9_-]{1,96}$/);
   const auditQuery = z.strictObject({
     action: z
       .string()
@@ -222,11 +227,53 @@ export function adminRouter(deps: { db: Db }): Router {
       .regex(/^\d{1,19}$/)
       .optional(),
     limit: z.coerce.number().int().min(1).max(200).default(50),
+    from: isoDay.optional(),
+    to: isoDay.optional(),
+    userId: z.coerce.number().int().positive().optional(),
+    entityType: z
+      .string()
+      .regex(/^[a-z_]{1,32}$/)
+      .optional(),
+    resource: entityKey.optional(),
+    client: entityKey.optional(),
+    project: entityKey.optional(),
   });
   r.get(
     '/admin/audit',
     requirePermission('audit.view'),
-    ah(async (req, res) => res.json(await users.queryAudit(db, auditQuery.parse(req.query)))),
+    ah(async (req, res) => {
+      const q = auditQuery.safeParse(req.query);
+      if (!q.success)
+        throw new AppError(422, 'INVALID', 'The filter is not valid.', q.error.issues.slice(0, 5));
+      res.json(await users.queryAudit(db, q.data));
+    }),
+  );
+  r.get(
+    '/admin/audit/actors',
+    requirePermission('audit.view'),
+    ah(async (_req, res) => res.json({ actors: await users.auditActors(db) })),
+  );
+
+  // Organisation settings (Phase 6). Reading is open to signed-in users (no secrets live in settings); changing
+  // needs settings.manage, checked and audited in the service.
+  const settingBody = z.strictObject({ version: z.number().int().min(0), value: z.unknown() });
+  r.get(
+    '/admin/settings',
+    requireAuth,
+    ah(async (_req, res) => res.json(await orgSettings.getOrgSettings(db))),
+  );
+  r.put(
+    '/admin/settings/:key',
+    requireAuth,
+    ah(async (req, res) => {
+      const key = z
+        .string()
+        .regex(/^[A-Za-z]{1,64}$/)
+        .safeParse(req.params.key);
+      const body = settingBody.safeParse(req.body);
+      if (!key.success || !body.success) throw new AppError(422, 'INVALID', 'The setting is not valid.');
+      res.json(await orgSettings.updateOrgSetting(db, actor(req), key.data, body.data));
+    }),
   );
 
   return r;

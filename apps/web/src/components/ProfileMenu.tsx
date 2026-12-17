@@ -63,6 +63,9 @@ export function ProfileMenu() {
                 </div>
               </span>
             </div>
+            <Link role="menuitem" to="/settings" onClick={close} data-testid="menu-settings">
+              <Icon name="set" /> Settings
+            </Link>
             {can('users.manage') ? (
               <Link role="menuitem" to="/admin/users" onClick={close}>
                 <Icon name="res" /> Users &amp; access
@@ -70,10 +73,10 @@ export function ProfileMenu() {
             ) : null}
             {can('audit.view') ? (
               <Link role="menuitem" to="/admin/audit" onClick={close}>
-                <Icon name="log" /> Audit log
+                <Icon name="log" /> Activity log
               </Link>
             ) : null}
-            {can('users.manage') || can('audit.view') ? <hr /> : null}
+            <hr />
             <button className="mi" role="menuitem" onClick={() => void logout()} data-testid="signout">
               <Icon name="lock" /> Sign out
             </button>

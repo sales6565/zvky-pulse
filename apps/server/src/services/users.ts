@@ -15,6 +15,7 @@ import {
   type Role,
 } from '@pulse/shared';
 import type { Db } from '../db.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { AppError } from '../errors.js';
 import { loadAccess, type Access, type AuthUser } from '../auth/subject.js';
 import { writeAudit, type AuditActor, type Tx } from './audit.js';
@@ -574,15 +575,82 @@ export async function userHistory(db: Db, id: number): Promise<AuditEntry[]> {
   return rows.map(toEntry);
 }
 
+export interface AuditQuery {
+  action?: string;
+  outcome?: 'success' | 'failure' | 'denied';
+  before?: string;
+  limit: number;
+  /** Studio dates (inclusive), compared with the UTC timestamp's date. */
+  from?: string;
+  to?: string;
+  userId?: number;
+  entityType?: string;
+  /** Entries about a resource (its record and its bookings). */
+  resource?: string;
+  /** Entries about a client or project, or bookings naming it. */
+  client?: string;
+  project?: string;
+}
+
+/** Widest window for the text filters on booking contents (bounded scans, Phase 6). */
+export const AUDIT_CONTENT_WINDOW_DAYS = 366;
+
+/**
+ * Read-only audit log query (audit.view). Keyset pagination on id; every filter is optional; the client/project
+ * filters also match bookings whose stored values name the client or project, so they need a date window of at
+ * most a year. Values are sanitised when written; nothing here returns tokens or workbook contents.
+ */
 export async function queryAudit(
   db: Db,
-  q: { action?: string; outcome?: 'success' | 'failure' | 'denied'; before?: string; limit: number },
+  q: AuditQuery,
 ): Promise<{ entries: AuditEntry[]; nextBefore: string | null }> {
+  const at: { gte?: Date; lt?: Date } = {};
+  if (q.from) at.gte = new Date(q.from + 'T00:00:00Z');
+  if (q.to) at.lt = new Date(new Date(q.to + 'T00:00:00Z').getTime() + 864e5);
+  if ((q.client || q.project) && (!q.from || !q.to))
+    throw new AppError(
+      422,
+      'INVALID',
+      'Choose a date range (at most a year) to filter by client or project.',
+    );
+  if (
+    q.from &&
+    q.to &&
+    at.lt!.getTime() - at.gte!.getTime() > (AUDIT_CONTENT_WINDOW_DAYS + 1) * 864e5 &&
+    (q.client || q.project)
+  )
+    throw new AppError(422, 'INVALID', 'The date range for a client or project filter is at most a year.');
+  if (q.from && q.to && q.from > q.to)
+    throw new AppError(422, 'INVALID', 'The start date is after the end date.');
+  const named = (key: 'c' | 'p', id: string) => [
+    { newValue: { contains: `"${key}":${JSON.stringify(id)}` } },
+    { oldValue: { contains: `"${key}":${JSON.stringify(id)}` } },
+  ];
+  const and: Prisma.ActivityLogWhereInput[] = [];
+  if (q.resource) and.push({ entityType: 'resource', entityId: q.resource });
+  if (q.client)
+    and.push({
+      OR: [
+        { entityType: 'client', entityId: q.client },
+        { entityType: 'resource', OR: named('c', q.client) },
+      ],
+    });
+  if (q.project)
+    and.push({
+      OR: [
+        { entityType: 'project', entityId: q.project },
+        { entityType: 'resource', OR: named('p', q.project) },
+      ],
+    });
   const rows = await db.activityLog.findMany({
     where: {
       ...(q.action ? { action: { startsWith: q.action } } : {}),
       ...(q.outcome ? { outcome: q.outcome } : {}),
       ...(q.before ? { id: { lt: BigInt(q.before) } } : {}),
+      ...(at.gte || at.lt ? { at } : {}),
+      ...(q.userId ? { userId: q.userId } : {}),
+      ...(q.entityType ? { entityType: q.entityType } : {}),
+      ...(and.length ? { AND: and } : {}),
     },
     orderBy: { id: 'desc' },
     take: q.limit + 1,
@@ -590,4 +658,15 @@ export async function queryAudit(
   const more = rows.length > q.limit;
   const page = rows.slice(0, q.limit).map(toEntry);
   return { entries: page, nextBefore: more ? page[page.length - 1]!.id : null };
+}
+
+/** People who appear in the audit log (for the "who" filter): id and recorded name only. */
+export async function auditActors(db: Db) {
+  const rows = await db.activityLog.groupBy({
+    by: ['userId', 'byName'],
+    where: { userId: { not: null } },
+    orderBy: { byName: 'asc' },
+    take: 500,
+  });
+  return rows.map((r) => ({ id: r.userId!, name: r.byName }));
 }

@@ -35,7 +35,7 @@ test('first administrator bootstrap via configured email, then lands on the requ
   await expect(page.getByTestId('profile-name')).toHaveText(ADMIN.name);
   await expect(page.getByTestId('profile-role')).toHaveText('Super Administrator');
   await expect(page.getByRole('menuitem', { name: 'Users & access' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Audit log' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Activity log' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

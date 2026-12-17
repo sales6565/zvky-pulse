@@ -4,7 +4,7 @@
  * (B-01), read-only change history, the project team timeline and the client six-week table (Phase 4).
  */
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { fmt, key, projectStaff, ST, statusAt, type Range, type State } from '@pulse/core';
 import type { AuditEntry } from '@pulse/shared';
 import { api } from '../../lib/api';
@@ -44,7 +44,13 @@ export function ProjectsPage() {
   const { can } = useAuth();
   const nav = useNavigate();
   const { toast, node } = useToast();
-  const [u, setU] = useState({ tab: 'projects', q: '', client: '', st: 'open' });
+  const [qs] = useSearchParams();
+  const [u, setU] = useState(() => ({
+    tab: qs.get('tab') === 'clients' ? 'clients' : 'projects',
+    q: '',
+    client: '',
+    st: 'open',
+  }));
   const [form, setForm] = useState<null | { kind: 'client'; c?: ClientView } | { kind: 'project' }>(null);
   const [assign, setAssign] = useState<AllocateInit | null>(null);
 

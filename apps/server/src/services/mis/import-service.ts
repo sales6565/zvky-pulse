@@ -740,5 +740,28 @@ export async function getImport(deps: MisDeps, actor: Actor, id: number) {
   const { payload: _p, fingerprint: _f, ...meta } = row;
   void _p;
   void _f;
-  return { ...meta, asOf: toIso(row.asOf) };
+  // Detail panel (Phase 6): who, the snapshot it made, and its audit trail. Never the workbook (B-09: not kept).
+  const ids = [row.createdBy, row.appliedBy].filter((x): x is number => !!x);
+  const [users, snaps, events] = await Promise.all([
+    ids.length
+      ? deps.db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
+      : Promise.resolve([]),
+    deps.db.snapshot.findMany({ where: { importId: id }, select: { id: true, createdAt: true } }),
+    deps.db.activityLog.findMany({
+      where: { entityType: 'import', entityId: String(id) },
+      orderBy: { id: 'asc' },
+      take: 50,
+      select: { id: true, at: true, byName: true, action: true, outcome: true, reason: true },
+    }),
+  ]);
+  const nm = new Map(users.map((u) => [u.id, u.name]));
+  return {
+    ...meta,
+    asOf: toIso(row.asOf),
+    createdByName: row.createdBy ? (nm.get(row.createdBy) ?? '') : '',
+    appliedByName: row.appliedBy ? (nm.get(row.appliedBy) ?? '') : '',
+    snapshots: snaps.map((x) => ({ id: toIso(x.id), createdAt: x.createdAt.toISOString() })),
+    events: events.map((e) => ({ ...e, id: e.id.toString(), at: e.at.toISOString() })),
+    fileRetained: false,
+  };
 }

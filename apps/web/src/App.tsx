@@ -7,6 +7,8 @@ import { Nav } from './components/Nav';
 import { WorkingDateProvider } from './components/WorkingDate';
 import { NAV } from './nav';
 import { AuditPage } from './pages/admin/AuditPage';
+import { SettingsPage } from './pages/admin/SettingsPage';
+import { TutorialsPage } from './pages/help/TutorialsPage';
 import { UserDetailPage } from './pages/admin/UserDetailPage';
 import { UsersPage } from './pages/admin/UsersPage';
 import {
@@ -85,6 +87,7 @@ const PAGE_NAME: Record<string, string> = {
   import: 'MIS import',
   changes: 'What changed',
   admin: 'Administration',
+  settings: 'Settings',
 };
 
 /** "Back to …" (prototype backHtml): shown after moving between pages, names the page you came from. */
@@ -129,6 +132,7 @@ const BUILT: Record<string, () => ReactNode> = {
   projects: () => <ProjectsPage />,
   leave: () => <LeavePage />,
   reports: () => <ReportsPage />,
+  tutorials: () => <TutorialsPage />,
 };
 
 /** Page-level permission gate (UX only; the API enforces the same permission). */
@@ -228,6 +232,7 @@ export function App() {
               </Need>
             }
           />
+          <Route path="settings" element={<SettingsPage />} />
           <Route
             path="admin/audit"
             element={
