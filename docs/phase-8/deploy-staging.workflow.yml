@@ -1,0 +1,149 @@
+# ZVKY PULSE — staging deployment workflow: PROPOSAL / TEMPLATE ONLY (Phase 8A).
+#
+# This file is intentionally NOT in .github/workflows/, so GitHub cannot run it. It is activated in Phase 8B only
+# after the owner (1) confirms the hosting approach (written for approach A, VPS with SSH; approach B needs the
+# remote part replaced by the hosting panel's restart step) and (2) explicitly approves activation, by copying it to
+# .github/workflows/deploy-staging.yml in its own reviewed commit.
+#
+# There is deliberately NO production job. Production deployment (Phase 10) gets its own workflow and approval.
+#
+# One-time setup (Phase 8B), in GitHub → Settings → Environments → "staging":
+#   * Required reviewers: the owner. Prevent self-review. Deployment branches/tags: tags v* and the approved branch.
+#   * Environment secrets (names only; values never in Git or chat):
+#       STAGING_SSH_HOST      server host name
+#       STAGING_SSH_USER      the app account (not root)
+#       STAGING_SSH_KEY       private key of a deploy-only key pair; its public key in that account's
+#                             authorized_keys with restrictions: no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty
+#       STAGING_KNOWN_HOSTS   the server's host key line(s), taken from the server console (ssh-keyscan output checked
+#                             against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server)
+#       STAGING_APP_DIR       e.g. /srv/pulse-staging
+#   * No database, Google, session or backup secrets are given to GitHub: they stay in /etc/pulse/staging.env on the server.
+
+name: Deploy to staging (manual, approval-gated)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type the commit SHA (full) that you approved for staging'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Check CI and build the release package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      name: ${{ steps.pkg.outputs.name }}
+    steps:
+      - name: Refuse unless the typed SHA is the commit being deployed
+        run: |
+          [ "${{ inputs.confirm }}" = "${{ github.sha }}" ] || { echo "Typed SHA does not match ${GITHUB_SHA}"; exit 1; }
+
+      - name: Refuse unless CI succeeded for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ok=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${GITHUB_SHA}&status=success&per_page=1" --jq '.total_count')
+          [ "${ok:-0}" -ge 1 ] || { echo "No successful CI run for ${GITHUB_SHA}"; exit 1; }
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build and self-check the package (production install, production-mode refusals)
+        id: pkg
+        run: |
+          bash scripts/build-release.sh
+          f=$(ls release/*.tar.gz)
+          echo "name=$(basename "$f" .tar.gz)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            release/*.tar.gz
+            release/*.tar.gz.sha256
+          retention-days: 30
+
+  deploy:
+    name: Deploy ${{ needs.build.outputs.name }} to staging
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: staging
+      url: https://pulse-staging.zvky.com
+    env:
+      NAME: ${{ needs.build.outputs.name }}
+      APP_DIR: ${{ secrets.STAGING_APP_DIR }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Verify the checksum before sending
+        run: sha256sum -c "${NAME}.tar.gz.sha256"
+
+      - name: Set up SSH (host key pinned; strict checking stays on)
+        env:
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN: ${{ secrets.STAGING_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+          printf 'Host staging\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "${{ secrets.STAGING_SSH_HOST }}" "${{ secrets.STAGING_SSH_USER }}" > ~/.ssh/config
+
+      - name: Upload
+        run: scp "${NAME}.tar.gz" "${NAME}.tar.gz.sha256" "staging:${APP_DIR}/releases/"
+
+      - name: Install, back up, migrate, switch, restart, verify (rolls back the code on failure)
+        run: |
+          ssh staging NAME="$NAME" APP_DIR="$APP_DIR" OPERATOR="${GITHUB_ACTOR}" RUN="${GITHUB_RUN_ID}" bash -s <<'REMOTE'
+          set -euo pipefail
+          cd "$APP_DIR/releases"
+          sha256sum -c "$NAME.tar.gz.sha256"
+          rm -rf "$NAME" && tar -xzf "$NAME.tar.gz"
+          cd "$NAME"
+          npm ci --omit=dev --ignore-scripts --no-audit
+          set -a; . /etc/pulse/staging.env; set +a      # app variables (readable by the app account only)
+          bash scripts/db-backup.sh                       # refuses to continue if the backup fails
+          PREV=$(readlink -f "$APP_DIR/current" || true)
+          MIGRATION_DATABASE_URL="$(cat /etc/pulse/staging.migrate-url)" npm run db:migrate:deploy
+          ln -sfn "$APP_DIR/releases/$NAME" "$APP_DIR/current"
+          sudo -n /bin/systemctl restart pulse-staging   # sudoers allows exactly this command for the app account
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -fsS https://pulse-staging.zvky.com/api/health/ready | grep -q '"ready"'; then ok=1; break; fi
+            sleep 2
+          done
+          smoke() {
+            curl -fsS https://pulse-staging.zvky.com/api/health | grep -q '"ok"' &&
+            ! curl -s https://pulse-staging.zvky.com/__mock-idp/.well-known/openid-configuration | grep -q '"issuer"' &&
+            [ "$(curl -s -o /dev/null -w '%{http_code}' https://pulse-staging.zvky.com/api/state)" = "401" ]
+          }
+          if [ $ok = 1 ] && smoke; then
+            echo "$(date -u +%FT%TZ) deployed $NAME by $OPERATOR (run $RUN) prev=${PREV##*/}" >> "$APP_DIR/DEPLOYMENTS.log"
+          else
+            echo "Readiness or smoke test failed; rolling the code back to ${PREV##*/}" >&2
+            [ -n "$PREV" ] && ln -sfn "$PREV" "$APP_DIR/current" && sudo -n /bin/systemctl restart pulse-staging
+            echo "$(date -u +%FT%TZ) FAILED $NAME by $OPERATOR (run $RUN); code rolled back to ${PREV##*/}; database restore is a manual, approved step" >> "$APP_DIR/DEPLOYMENTS.log"
+            exit 1
+          fi
+          REMOTE
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f ~/.ssh/deploy

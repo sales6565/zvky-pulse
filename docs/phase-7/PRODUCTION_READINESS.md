@@ -1,6 +1,6 @@
 # Production readiness register
 
-State at the end of Phase 7 (2026-12-17). **Critical** blocks staging or production · **High** must be resolved
+State at the end of Phase 7 (2026-12-17), updated in Phase 8A (2026-12-19). **Critical** blocks staging or production · **High** must be resolved
 before production · **Medium** needs a mitigation or an approved deferral · **Low** cosmetic or post-launch.
 An external item is marked done only with evidence; none is done yet.
 
@@ -40,18 +40,24 @@ An external item is marked done only with evidence; none is done yet.
 | R-33 | Backup and restore demonstrated | — | Dev | — | Done (locally) | `BACKUP_AND_RESTORE.md` §6 | Phase 7; repeat on staging |
 | R-34 | Live Google sign-in test | Critical | Dev + Owner | Run the staging sign-in checklist with real accounts (S7-13) | Open | Mock tests pass | Phase 8 |
 | R-35 | Firefox and Safari checks | Medium | UAT testers | UAT-X-01 (not available in the development environment) | Open | Chromium (Chrome/Edge engine) automated | Phase 9 |
-| R-36 | Colour contrast of fixed design colours | Low | Owner | Decide P-54 | Open — decision | `a11y-results.json` | Phase 8 or post-launch |
-| R-37 | Brand fonts not bundled | Low | Owner | Decide P-55 | Open — decision | `FEATURE_PARITY.md` F-49 | Phase 8 or post-launch |
+| R-36 | Colour contrast of fixed design colours | Low | Dev | P-54 approved | **Done** (Phase 8A) | `docs/phase-8/CONTRAST.md`, `docs/phase-8/a11y-results.json` (0 findings) | Phase 8 |
+| R-37 | Brand fonts (Phase 7 said "not bundled" — wrong) | Low | Dev | None: already self-hosted, OFL 1.1 | **Done** (audit corrected) | F-49; font-loading browser test | Phase 8 |
 | R-38 | Report/export endpoints validate before the access check (422 vs 403) | Low | Dev | Reorder when next changed | Accepted (no data exposed) | S7-11 | Post-launch |
 | R-39 | Performance beyond ~200 people | Low | Dev | Re-measure on staging; optimise recomputation if the studio grows | Accepted for v1 | `LOAD_TEST_RESULTS.md` | Post-launch |
 | R-40 | Release package for staging | High | Dev | Rebuild from the approved commit after push approval | Built locally (not deployed) | `release/*.tar.gz` + `.sha256` (git-ignored) | Phase 8 |
-| R-41 | Deployment workflow (GitHub Actions) | High | Dev | Write once R-01/R-05 are known; keep production disabled until approval | Not started (by instruction) | — | Phase 8 |
+| R-41 | Deployment workflow (GitHub Actions) | High | Dev | Activate only after hosting is confirmed and the owner approves; production has no job | Template written, **inactive** (outside `.github/workflows/`) | `docs/phase-8/deploy-staging.workflow.yml` | Phase 8B |
 | R-42 | Uptime alert on `/api/health/ready` | Medium | Owner / Dev | Use the host's monitor if available | Open | `TROUBLESHOOTING.md` §1 | Phase 8 |
 | R-43 | PDF page numbers in Firefox/Safari | Low | — | Known browser limitation (P-46) | Accepted | — | — |
 | R-44 | Half-day leave counted as 0.5 | Low | Owner | Post-UAT enhancement if wanted (B-11) | Deferred with approval | — | Post-launch |
+| R-45 | Staging must not reach the production database | High | Dev | `EXPECTED_DATABASE_NAME` guard (P-63), separate users and grants | **Done** (code + release check); set on the host in Phase 8B | `config.ts`, `build-release.sh` production-mode check | Phase 8 |
+| R-46 | Off-server backup destination and its credential | High | Owner | Supply the destination (B-18); credential stays on the server | Open | Plan §6 | Phase 8B |
+| R-47 | Staging restore test timed on GoDaddy (RPO/RTO evidence) | High | Dev + Owner | Runbook step 19 | Open | — | Phase 8B |
+| R-48 | Real Edge, Firefox, Safari checks | Medium | UAT testers | `STAGING_ACCEPTANCE.md` §D | Open (not tested) | — | Phase 8B / 9 |
+| R-49 | Explicit Phase 8B authorisation | Critical | Owner | Written approval after hosting details | Open | — | Phase 8B |
 
 ## Summary
 
-- **Critical open:** R-01, R-02, R-03, R-08, R-10, R-11, R-12, R-34 — all external or require staging.
-- **High open:** R-04, R-05, R-09, R-13, R-14, R-15, R-17, R-18, R-19, R-40, R-41.
+- **Critical open:** R-01, R-02, R-03, R-08, R-10, R-11, R-12, R-34, R-49 — all external or require staging.
+- **High open:** R-04, R-05, R-09, R-13, R-14, R-15, R-17, R-18, R-19, R-40, R-41, R-46, R-47.
+- Phase 8A closed R-36, R-37 and R-45; the Phase 8 hosting checklist is `docs/phase-8/HOSTING_REQUIREMENTS.md` §2.
 - No Critical or High **application** defect is open.

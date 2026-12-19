@@ -1,8 +1,24 @@
 # Progress
 
-## Current phase: 7 (security, quality, performance and production readiness) — complete, awaiting owner approval
+## Current phase: 8A (staging deployment preparation) — complete, awaiting hosting details and Phase 8B authorisation
 
-Phases 0–6 approved (Phase 6 on 2026-12-17; feature freeze since then). Phase 7 report: `docs/phase-7/PHASE7_REPORT.md`.
+Phases 0–7 approved (Phase 7 on 2026-12-19; feature freeze since Phase 7). Phase 8A documents: `docs/phase-8/`.
+Nothing is deployed; no deployment workflow is active; no production database exists or has been touched.
+
+### 2026-12-19 — Phase 8A (preparation only)
+- Owner approved Phase 7; the six Phase 7 commits were pushed; CI run 50439046683 passed on MariaDB 10.6 and 10.11.
+- P-54 contrast implemented (ink tokens, readable ink on status/client colours, control borders, dark focus ring);
+  the accessibility sweep now enforces contrast: 0 findings. `docs/phase-8/CONTRAST.md`.
+- P-55: fonts already self-hosted under OFL 1.1 since Phase 1 — Phase 7 parity entry F-49 was wrong; corrected;
+  browser test added. Phase 7 report §18 correction: its release check had not run in production mode; it does now.
+- `EXPECTED_DATABASE_NAME` guard (P-63) in server, retention and admin-recovery CLIs; release script starts the
+  package in production mode and checks the mock and wrong-database refusals; `.env.example` cleaned (removed three
+  variables the code never read).
+- Written: hosting requirements and checklist (approaches A and B), Google OAuth setup, staging deployment plan with
+  environment-variable inventory and backup plan, 21-step staging runbook, staging acceptance checklist, release
+  manifest, inactive deploy-workflow template (`docs/phase-8/deploy-staging.workflow.yml`).
+- Next: owner supplies hosting details (H-01…H-23), Workspace domains, DNS, backup destination and administrators,
+  then explicitly authorises Phase 8B. Phase 8A commits are local until push approval.
 
 ### 2026-12-16 — session 1 (Phase 0)
 - Phase 0 docs and audit; commits `f4338cf` and `4f48992` **pushed** to `claude/kind-darwin-c8121i`

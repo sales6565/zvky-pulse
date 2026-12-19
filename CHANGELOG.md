@@ -4,6 +4,17 @@ All notable changes are recorded here. Format: Keep a Changelog; versions: SemVe
 
 ## [Unreleased]
 ### Added
+- Phase 8A: `EXPECTED_DATABASE_NAME` wrong-database guard (server and CLIs); production-mode checks in the release
+  script and a `VERSION.json` in the package; staging deployment plan, hosting requirements, Google OAuth guide,
+  staging runbook and acceptance checklist, release manifest, inactive staging deploy-workflow template; font-loading
+  browser test.
+### Changed
+- Phase 8A (P-54): WCAG 2.2 AA colour contrast in light and dark themes — text uses of the status colours use ink
+  tokens, status and client cells use a readable text colour, form-control borders and the dark-theme focus ring are
+  stronger, executive-report greys darker. Status fills and client colours are unchanged. The accessibility sweep now
+  fails on contrast findings.
+- `.env.example`: removed `APP_DISPLAY_TIMEZONE`, `OIDC_REDIRECT_PATH` and `LOG_FILE` (never read by the code).
+### Added (earlier phases)
 - Phase 7: route-level refusal audit (`access.denied`), authorisation-matrix test over every route, database CHECK
   constraints (migration `20261218090000_phase7_integrity_checks`), retention command (`npm run retention`, dry run;
   audit/import/snapshot deletion blocked until B-19), encrypted backup/verify/restore scripts, release package script,

@@ -122,6 +122,15 @@ browser. Page numbers print in Chromium-based browsers (Chrome, Edge); Firefox a
   disk 2 GB minimum, 10 GB recommended with rotated backups; host request timeout ≥ 60 s (120 s recommended). See `docs/phase-7/LOAD_TEST_RESULTS.md`.
 - **Readiness register:** `docs/phase-7/PRODUCTION_READINESS.md`. Production deployment stays disabled.
 
+## Phase 8 (staging) documents
+
+Phase 8A prepared, Phase 8B not started (needs the hosting details and explicit authorisation):
+`docs/phase-8/HOSTING_REQUIREMENTS.md` (checklist H-01…H-23, approach A VPS / B shared hosting) ·
+`STAGING_DEPLOYMENT_PLAN.md` (environments, database guards, variable inventory, rollback, backups, workflow) ·
+`GOOGLE_OAUTH_SETUP.md` · `STAGING_RUNBOOK.md` · `STAGING_ACCEPTANCE.md` · `RELEASE_MANIFEST.md` ·
+`deploy-staging.workflow.yml` (inactive template). The sections below are the earlier summary; where they differ,
+the Phase 8 documents win.
+
 ## Hosting questions (please answer before Phase 8)
 
 1. Which GoDaddy product? (cPanel shared/"Web Hosting" with *Setup Node.js App*,

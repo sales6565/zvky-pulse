@@ -188,8 +188,18 @@ as a data store, any runtime dependency on Claude or another AI API.
 - `prisma` is a runtime dependency (migrate deploy on the server); `prisma.config.ts` must not import dev-only packages.
 - Backups: `scripts/db-backup.sh` (encrypted, verified, rotated), `db-restore.sh` (empty target or `--replace`;
   non-test names need `RESTORE_CONFIRM`). Never run them against production without the owner's approval.
-- Accessibility sweep (`tests/e2e/zzzzz-a11y.spec.ts`) fails on critical/serious findings; colour contrast of the fixed
-  palette is report-only until P-54 is decided.
+- Accessibility sweep (`tests/e2e/zzzzz-a11y.spec.ts`) fails on critical/serious findings, colour contrast included
+  (P-54 done). Text in status colours uses the `--booked-ink`/`--idle-ink`/`--training-ink` tokens, never the fill
+  tokens; text on client colours uses `readableInk` (`apps/web/src/lib/ink.ts`). Fonts are self-hosted OFL packages.
+
+## Staging and deployment (Phase 8) — do not weaken
+- Phase 8B (real staging deployment) and every deployment need the owner's explicit approval; production has no
+  workflow job. `docs/phase-8/deploy-staging.workflow.yml` stays outside `.github/workflows/` until approved.
+- Staging and production set `EXPECTED_DATABASE_NAME`; never remove that guard to make a start-up work.
+- Staging uses `NODE_ENV=production`, live Google only, synthetic data; no real MIS data until the owner approves.
+- Host-dependent commands in the runbook stay marked PENDING until the hosting answers exist; do not guess them.
+- Secrets live only in the host (panel variables or a mode-600 env file) and GitHub Environment secrets for the
+  SSH key; never ask for them in chat.
 
 ## Repository layout
 
@@ -206,7 +216,7 @@ tests/synthetic/   CI-safe pipeline tests on synthetic MIS data
 tests/reference/   PRIVATE real-data tests: baseline + legacy equivalence (skip without handoff/)
 tests/e2e/         Playwright suites against the built app
 scripts/           fixtures, repo hygiene check; later build, backup, restore, deploy helpers
-docs/              phase reports (docs/phase-0 … docs/phase-7), uat/, operations/ runbooks
+docs/              phase reports (docs/phase-0 … docs/phase-8), uat/, operations/ runbooks
 .github/workflows/ ci.yml (build + test only); deploy workflows arrive in Phase 8
 handoff/           LOCAL ONLY, git-ignored: unpacked handoff package
 ```

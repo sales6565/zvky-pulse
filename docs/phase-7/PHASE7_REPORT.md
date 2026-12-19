@@ -278,6 +278,13 @@ health and readiness, graceful shutdown, secure cookies behind HTTPS, body-size 
 connection limit (`?connection_limit=`), no dependency on Claude, AI APIs, the handoff or real-data fixtures.
 The package is rebuilt from the final commit (see §29); **it is not deployed**.
 
+> **Correction (Phase 8A, 2026-12-19):** the Phase 7 self-check started the packaged server with
+> `NODE_ENV=development`, so "production config (mock sign-in refused)" above was not actually exercised by the
+> script (the refusal was covered by unit tests only). The release script now also starts the package with
+> `NODE_ENV=production` and dummy settings, checks that the mock provider is not mounted, and that
+> `AUTH_MOCK_ENABLED=true` and a wrong `EXPECTED_DATABASE_NAME` are refused. See `docs/phase-8/RELEASE_MANIFEST.md`.
+> Feature-parity entry F-49 (fonts "not bundled") was also wrong; see `FEATURE_PARITY.md`.
+
 ## 19. Operational monitoring and troubleshooting
 
 Built in, no external service: `/api/health` and `/api/health/ready`; structured redacted JSON logs; `slow request`

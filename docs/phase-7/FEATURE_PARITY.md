@@ -8,9 +8,10 @@ Compared in Phase 7 against the handoff specifications (docs 01–10, cited as "
 **Tests:** U = unit, DB = database integration, R = private real-data reference, E = browser (Playwright),
 A = accessibility sweep, M = manual check in the UAT scripts (`docs/uat/UAT_TEST_CASES.md`).
 
-**Summary:** 50 features: 24 ✅, 24 ✅Δ, 0 ⚠, 2 ⛔ (need a decision); plus 3 prototype-only items not applicable.
-**Full parity is not claimed:** MIS export acceptance (B-08) and the meaning of the second Producers table (B-07)
-are open, and two gaps need the owner's decision (F-49 fonts, F-50 colour contrast).
+**Summary (updated Phase 8A, 2026-12-19):** 50 features: 26 ✅, 24 ✅Δ, 0 ⚠, 0 ⛔; plus 3 prototype-only items not
+applicable. F-49 was wrongly recorded as a gap in Phase 7 (the fonts have been bundled since Phase 1); F-50 was
+corrected under P-54. **Full parity is still not claimed:** MIS export acceptance (B-08) and the meaning of the
+second Producers table (B-07) are open.
 
 ## Global shell (doc 02 "Global")
 
@@ -109,8 +110,8 @@ are open, and two gaps need the owner's decision (F-49 fonts, F-50 colour contra
 | # | Feature | Status | Tests | Approved difference / gap |
 |---|---|---|---|---|
 | F-48 | Tutorials and shortcuts | ✅Δ | E | Rewritten by role without names (P-51) |
-| F-49 | Brand fonts self-hosted (doc 08 #14) | ⛔ | — | **Gap.** No font files are bundled; the CSP (`font-src 'self'`) blocks remote fonts, so system fonts are used. Proposal P-55: bundle the two open-licence fonts as npm packages (no runtime service). Needs approval (new dependency, visible change). |
-| F-50 | Readable colour contrast | ⛔ | A | **Gap.** Some fixed colours are below WCAG AA (security review S7-12). Proposal P-54: darken text-only uses of the green/grey tokens; cell colours unchanged. Needs approval (palette). |
+| F-49 | Brand fonts self-hosted (doc 08 #14) | ✅ | A | **Corrected in Phase 8A.** Schibsted Grotesk, Chakra Petch and Outfit have been self-hosted since Phase 1 (`@fontsource/*` 5.3.1, SIL OFL 1.1, imported in `apps/web/src/main.tsx`; CSP `font-src 'self'`). The Phase 7 entry "not bundled" was an audit error. Browser test `zzzzz-a11y.spec.ts` proves the families load from Pulse (P-55). |
+| F-50 | Readable colour contrast | ✅ | A | **Fixed in Phase 8A (P-54):** ink tokens for text, readable ink on status and client colours; axe sweep enforces contrast with 0 findings (desktop light/dark, tablet). `docs/phase-8/CONTRAST.md`. Not a certification. |
 
 ## Not applicable
 

@@ -275,15 +275,39 @@ or remove an acceptance blocker.
 
 | ID | Interpretation | Why |
 |---|---|---|
-| P-54 | **Colour contrast (proposal, not built).** Some text uses fixed design colours below WCAG AA (status pill green 3.4:1, muted grey 3.7:1 in the executive report, idle red on grey 4.49:1). Proposal: darken only the **text** uses of these colours (e.g. pill text, muted report text); cell fills and status colours stay as approved. Alternative: keep as is (report-only). | Owner Phase 7 §14; S7-12 |
-| P-55 | **Brand fonts (proposal, not built).** The handoff asks to self-host the two brand fonts (doc 08 #14). None are bundled; the CSP blocks remote fonts, so system fonts show. Proposal: add the two open-licence fonts as exact-pinned npm font packages served from Pulse itself. Alternative: keep system fonts. Needs approval (new dependency, visible change). | Doc 08 #14; feature freeze |
+| P-54 | *Approved and implemented 2026-12-19, see below.* **Colour contrast (proposal).** Some text uses fixed design colours below WCAG AA (status pill green 3.4:1, muted grey 3.7:1 in the executive report, idle red on grey 4.49:1). Proposal: darken only the **text** uses of these colours (e.g. pill text, muted report text); cell fills and status colours stay as approved. Alternative: keep as is (report-only). | Owner Phase 7 §14; S7-12 |
+| P-55 | *Resolved 2026-12-19, see below: the fonts were already bundled; this row was wrong.* **Brand fonts (proposal).** The handoff asks to self-host the two brand fonts (doc 08 #14). ~~None are bundled; the CSP blocks remote fonts, so system fonts show.~~ Proposal: add the two open-licence fonts as exact-pinned npm font packages served from Pulse itself. Alternative: keep system fonts. Needs approval (new dependency, visible change). | Doc 08 #14; feature freeze |
 | P-56 | **Refusal audit.** Route-level refusals (missing permission, CSRF, wrong origin) write `access.denied` with the route pattern (ids replaced by `:id`), code, missing permission and client IP; at most one row per user/IP + code + route per minute and 300 a minute overall; never request bodies, tokens or cookies. Counted as security logs for retention (12 months, provisional). | Owner Phase 7 §8 |
 | P-57 | **Studio-data cache.** `GET /api/state` answers from an in-memory cache keyed on a fingerprint of everything it reads (data version + row count and latest change of each table), so it can never be stale; two variants (with/without the user list). No Redis (measured need, no new infrastructure). | Load test |
 | P-58 | **Retention categories.** Security logs = actions starting `auth.`, `session.` or `access.denied`; all other audit rows are operational. The two newest snapshots and every import a kept snapshot refers to are never deleted. Expired previews are cleared, not deleted. Periods have minimum floors (audit 180/90 days, imports/snapshots 90 days) so a typo cannot wipe history. | B-19 provisional |
 | P-59 | **First change of a setting or list.** The settings row is created with the default value at version 0 before locking (identical to "no row"), so concurrent first saves cannot both win; master-data lists start from the engine defaults shown on screen. Fixes S7-01/S7-02. | X12 |
 | P-60 | **Backups.** `mariadb-dump --single-transaction` → gzip → AES-256 (passphrase file) with SHA-256 and verification; restore only into an empty database or with `--replace`, and non-test names need `RESTORE_CONFIRM`. | Owner Phase 7 §16 |
 | P-61 | **Prisma CLI at run time.** `prisma` (same version) is a production dependency so `migrate deploy` runs on the server; its peer dependencies `typescript` and `dotenv` are installed there but not used by the application. | S7-03 |
-| P-62 | **Accessibility gate.** The browser suite fails on any critical or serious axe finding except colour contrast of the fixed design colours (reported until P-54 is decided). Not a certification. | Owner Phase 7 §14 |
+| P-62 | *Closed 2026-12-19 (P-54 done).* **Accessibility gate.** The browser suite fails on any critical or serious axe finding except colour contrast of the fixed design colours (reported until P-54 is decided). Not a certification. | Owner Phase 7 §14 |
+
+
+## Phase 7 approval and Phase 8A preparation — decisions (owner message, 2026-12-19)
+
+Feature freeze continues (v1 scope frozen; only security, data integrity, accessibility, approved parity, deployment
+compatibility, operational acceptance and defect fixes). Push of the six Phase 7 commits approved; no merge, no
+deployment, no production database.
+
+| ID | Decision | Implemented |
+|---|---|---|
+| P-54 | **Approved and implemented:** WCAG 2.2 AA contrast in light and dark themes without redesign. Status *fills* unchanged; text uses of green/red/orange use darker (light theme) or lighter (dark theme) "ink" tokens; text on idle/training/internal cells uses a readable ink; control borders 3:1; dark focus ring 5.3:1; report greys darkened. Measurements in `docs/phase-8/CONTRAST.md`. The browser sweep now **fails** on contrast findings too. | Phase 8A |
+| P-55 | **Resolved — no change needed.** The approved typography (Schibsted Grotesk, Chakra Petch, Outfit for the wordmark) has been self-hosted since Phase 1 through exact-pinned `@fontsource/*` 5.3.1 packages, SIL Open Font License 1.1 (commercial use, embedding and redistribution allowed; licence text ships in the package). No external font service; CSP `font-src 'self'`. The Phase 7 parity entry F-49 ("not bundled") was an audit error, corrected. A browser test now proves the three families load from Pulse itself. | Phase 8A (test only) |
+| P-62 | **Closed:** with P-54 done the accessibility gate has no report-only exceptions. Still not a certification. | Phase 8A |
+| B-18 | **Provisionally approved:** RPO 24 h, RTO 4 h, daily encrypted backups, verified off-server copies. The off-server destination is still to be supplied; the targets are not claimed on GoDaddy until the staging restore test is done. | Plan: `docs/phase-8/STAGING_DEPLOYMENT_PLAN.md` §6 |
+| B-19 | **Unchanged (provisional):** periods as listed above; destructive cleanup of audit, import history and snapshots stays disabled until final management approval; sessions, previews and rate-limit records follow the operational rules. | — |
+| B-17 | **Proposed by the owner:** staging `pulse-staging.zvky.com`, production `pulse.zvky.com`; DNS control still to be confirmed. | — |
+
+### Phase 8A interpretations (proposed 2026-12-19, not approved until the owner says so)
+
+| ID | Interpretation | Why |
+|---|---|---|
+| P-63 | **`EXPECTED_DATABASE_NAME`.** Optional setting; when set, the server, the retention CLI and the admin-recovery CLI refuse to run unless `DATABASE_URL` names exactly that database (the error names both database names, never the URL). Required by the runbook on staging and production. | Owner Phase 8 §10: staging must not reach the production database |
+| P-64 | **Text on client colours** (booking cells, project chips): dark ink or white, whichever reaches 4.5:1; for the few mid-tones where neither does, black or white, whichever is higher (`apps/web/src/lib/ink.ts`). Replaces the engine's `textOn` threshold on screen only; the engine is unchanged. | P-54 |
+| P-65 | **Staging demonstration data** comes from importing the committed synthetic MIS workbooks through the MIS screen (the seed refuses non-test database names by design). Alternative: restore a seeded `_local` database onto staging with `RESTORE_CONFIRM`. | Owner Phase 8 §9 |
 
 ## Open business decisions
 
@@ -295,8 +319,8 @@ or remove an acceptance blocker.
 | B-10 | Import historical leave from the old Google Sheets leave tracker at go-live? | Owner | Phase 9 |
 | B-14 | 2027 national holidays and official job titles from HR (development uses synthetic holidays only) | Owner / HR | Before UAT |
 | B-16 | Go-live data: import the latest MIS pair (handoff recommendation) or migrate the prototype seed? | Owner | Phase 9 |
-| B-17 | Is `pulse.zvky.com` confirmed; who controls DNS? Staging subdomain wanted? | Owner | Phase 8 |
-| B-18 | Approve RPO 24 h / RTO 4 h and the off-server backup location (scripts built and tested locally) | Owner | Phase 8 |
+| B-17 | Staging `pulse-staging.zvky.com` and production `pulse.zvky.com` proposed 2026-12-19; who controls DNS? | Owner | Phase 8 |
+| B-18 | RPO 24 h / RTO 4 h provisionally approved 2026-12-19; still needed: the off-server backup location, and the staging restore test | Owner | Phase 8 |
 | B-19 | Final data retention policy (provisional defaults built; audit/import/snapshot deletion blocked until approved) | Owner | Before production |
 | B-15a | (still open) The exact Google Workspace domain list — sign-in in production stays impossible until it is set | Owner | Phase 8 |
 
