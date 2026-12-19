@@ -29,6 +29,15 @@ const schema = z
     /** Number of reverse-proxy hops to trust for client IPs (0 = none). Set per hosting (Passenger/Apache = 1). */
     TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
     DATABASE_URL: z.string().optional(),
+    /**
+     * Phase 8: the database this installation must use (e.g. the staging database name). When set, the server and
+     * the console commands refuse to start if DATABASE_URL names any other database — a staging install cannot be
+     * pointed at production by a pasted URL. Set it in every staging and production environment.
+     */
+    EXPECTED_DATABASE_NAME: z
+      .string()
+      .regex(/^[A-Za-z0-9_$-]{1,64}$/, 'must be a plain database name')
+      .optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /** Approved Google Workspace domains (decision B-15). Exact values are supplied by the owner at deployment. */
     GOOGLE_ALLOWED_DOMAINS: csv,
@@ -103,6 +112,8 @@ const schema = z
       if (!/^[^@\s]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(e))
         ctx.addIssue({ code: 'custom', path: ['BOOTSTRAP_ADMIN_EMAILS'], message: 'invalid e-mail in list' });
     }
+    const mismatch = databaseMismatch(c.DATABASE_URL, c.EXPECTED_DATABASE_NAME);
+    if (mismatch) ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: mismatch });
     if (c.DATABASE_URL && !/^mysql:\/\//.test(c.DATABASE_URL) && !/^mariadb:\/\//.test(c.DATABASE_URL)) {
       ctx.addIssue({
         code: 'custom',
@@ -113,6 +124,30 @@ const schema = z
   });
 
 export type Config = z.infer<typeof schema>;
+
+/** Database name in a mysql:// or mariadb:// URL (path without the leading slash, before any query). */
+export function databaseName(url: string): string {
+  try {
+    return decodeURIComponent(new URL(url).pathname.replace(/^\//, ''));
+  } catch {
+    return '';
+  }
+}
+
+/** A message (never containing the URL or its password) when DATABASE_URL is not the expected database. */
+export function databaseMismatch(url: string | undefined, expected: string | undefined): string | null {
+  if (!expected || !url) return null;
+  const actual = databaseName(url);
+  return actual === expected
+    ? null
+    : `names database "${actual || '(none)'}" but EXPECTED_DATABASE_NAME is "${expected}"`;
+}
+
+/** For the console commands, which read the environment directly: throw on a database mismatch. */
+export function assertExpectedDatabase(env: NodeJS.ProcessEnv = process.env): void {
+  const m = databaseMismatch(env.DATABASE_URL, env.EXPECTED_DATABASE_NAME);
+  if (m) throw new Error(`Refusing to run: DATABASE_URL ${m}.`);
+}
 
 /** The issuer actually used: explicit OIDC_ISSUER, else the in-app mock (dev/test), else Google. */
 export function oidcIssuer(c: Config): string {

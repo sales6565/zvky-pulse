@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { assertExpectedDatabase } from '../config.js';
 import { createDb, type Db } from '../db.js';
 import { writeAudit } from '../services/audit.js';
 
@@ -25,6 +26,7 @@ const arg = (n: string) => {
 };
 
 async function main() {
+  assertExpectedDatabase();
   const email = (arg('email') ?? '').trim().toLowerCase();
   const name = (arg('name') ?? '').trim() || email;
   if (!/^[^@\s]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(email))

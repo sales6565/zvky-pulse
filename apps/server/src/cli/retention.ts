@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { assertExpectedDatabase } from '../config.js';
 import { createDb } from '../db.js';
 import { retentionPolicy, runRetention } from '../services/retention.js';
 
@@ -23,6 +24,7 @@ const arg = (n: string) => {
 
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set.');
+  assertExpectedDatabase();
   const apply = process.argv.includes('--apply');
   const operator = arg('operator');
   const policy = retentionPolicy();

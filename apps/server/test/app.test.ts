@@ -5,7 +5,7 @@ import { Writable } from 'node:stream';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { loadConfig } from '../src/config.js';
+import { assertExpectedDatabase, loadConfig } from '../src/config.js';
 import { createDb } from '../src/db.js';
 import { createLogger } from '../src/logger.js';
 
@@ -105,6 +105,26 @@ describe('security and error handling', () => {
 });
 
 describe('configuration', () => {
+  it('refuses a DATABASE_URL that names another database than EXPECTED_DATABASE_NAME (Phase 8)', () => {
+    const url = 'mysql://u:secret-pw@db.example:3306/pulse_production?connection_limit=5';
+    expect(() => loadConfig({ DATABASE_URL: url, EXPECTED_DATABASE_NAME: 'pulse_staging' })).toThrow(
+      /EXPECTED_DATABASE_NAME is "pulse_staging"/,
+    );
+    try {
+      loadConfig({ DATABASE_URL: url, EXPECTED_DATABASE_NAME: 'pulse_staging' });
+    } catch (e) {
+      expect(String(e)).not.toContain('secret-pw');
+    }
+    expect(loadConfig({ DATABASE_URL: url, EXPECTED_DATABASE_NAME: 'pulse_production' }).DATABASE_URL).toBe(
+      url,
+    );
+    expect(() => loadConfig({ EXPECTED_DATABASE_NAME: 'bad name;' })).toThrow(/plain database name/);
+    expect(() =>
+      assertExpectedDatabase({ DATABASE_URL: url, EXPECTED_DATABASE_NAME: 'pulse_staging' }),
+    ).toThrow(/Refusing to run/);
+    expect(() => assertExpectedDatabase({ DATABASE_URL: url })).not.toThrow();
+  });
+
   it('applies safe defaults in development', () => {
     const c = loadConfig({});
     expect(c.NODE_ENV).toBe('development');

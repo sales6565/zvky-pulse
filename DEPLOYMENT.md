@@ -51,9 +51,10 @@ or other Google API permission. One OAuth client per environment (staging, produ
    = the Pulse domain (e.g. `zvky.com`). Scopes: `openid`, `.../auth/userinfo.email`,
    `.../auth/userinfo.profile` — nothing else.
 3. **Credentials → Create OAuth client ID** → *Web application*.
-   - Authorised JavaScript origins: `https://pulse.zvky.com` (and the staging origin, in its own client).
-   - Authorised redirect URI: `https://pulse.zvky.com/api/auth/callback` (exactly `APP_BASE_URL` +
-     `OIDC_REDIRECT_PATH`).
+   - Authorised JavaScript origins: not needed (Pulse uses the server-side code flow; no Google script runs in the
+     browser). Leave empty.
+   - Authorised redirect URI: `https://pulse.zvky.com/api/auth/callback` — exactly `APP_BASE_URL` +
+     `/api/auth/callback` (fixed in `apps/server/src/auth/oidc.ts`). Full steps: `docs/phase-8/GOOGLE_OAUTH_SETUP.md`.
 4. Put the values in the **host's environment settings** (never in Git):
    `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ALLOWED_DOMAINS` (comma-separated Workspace domains —
    B-15a, to be supplied by the owner), `APP_BASE_URL=https://pulse.zvky.com`, `SESSION_SECRET`
