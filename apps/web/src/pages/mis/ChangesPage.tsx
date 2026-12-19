@@ -169,7 +169,7 @@ export function ChangesPage() {
                 ] as [number, string, boolean?][]
               ).map(([n, l, red]) => (
                 <div key={l}>
-                  <div className="n" style={red && n ? { color: 'var(--idle)' } : undefined}>
+                  <div className="n" style={red && n ? { color: 'var(--idle-ink)' } : undefined}>
                     {n}
                   </div>
                   <div className="l">{l}</div>

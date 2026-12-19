@@ -105,7 +105,7 @@ export function LeaveModal({
             {id && (
               <button
                 className="btn"
-                style={{ marginRight: 'auto', color: 'var(--idle)' }}
+                style={{ marginRight: 'auto', color: 'var(--idle-ink)' }}
                 disabled={busy}
                 onClick={() => void send(true)}
               >
@@ -222,7 +222,7 @@ export function HolidayModal({
           {h && (
             <button
               className="btn"
-              style={{ marginRight: 'auto', color: 'var(--idle)' }}
+              style={{ marginRight: 'auto', color: 'var(--idle-ink)' }}
               disabled={busy}
               onClick={() => void go(true)}
             >

@@ -133,7 +133,7 @@ export function PersonTags({ r, today }: { r: ResourceView; today: string }) {
       {r.exit && r.exit >= today ? (
         <>
           {' '}
-          <span className="tag" style={{ color: 'var(--training)' }}>
+          <span className="tag" style={{ color: 'var(--training-ink)' }}>
             Leaving on {fmt(r.exit, { y: 1 })}
           </span>
         </>
@@ -354,7 +354,7 @@ export function ConfirmPanel({
           <b>{p.name}</b>
           {p.skipped && <span className="tag"> skipped</span>}
           {p.past && (
-            <span className="tag" style={{ color: 'var(--idle)' }}>
+            <span className="tag" style={{ color: 'var(--idle-ink)' }}>
               {' '}
               changes past dates
             </span>

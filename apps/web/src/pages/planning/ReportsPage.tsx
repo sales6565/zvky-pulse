@@ -240,7 +240,7 @@ function IdleAnalysis({ c }: { c: Calc }) {
                       </td>
                       <td>{x.r.dept}</td>
                       <td className="small">{x.r.level}</td>
-                      <td className="right num" style={{ color: 'var(--idle)' }}>
+                      <td className="right num" style={{ color: 'var(--idle-ink)' }}>
                         <b>{x.d}</b>
                       </td>
                       <td className="right num">{x.best}d</td>
@@ -270,7 +270,7 @@ function IdleAnalysis({ c }: { c: Calc }) {
                     <tr key={k}>
                       <td className="name">{k}</td>
                       <td className="right small">{plural(v.n, 'person', 'people')}</td>
-                      <td className="right num" style={{ color: 'var(--idle)' }}>
+                      <td className="right num" style={{ color: 'var(--idle-ink)' }}>
                         <b>{v.d}</b> days
                       </td>
                       <td style={{ width: '40%' }}>
@@ -336,7 +336,7 @@ function IdleAnalysis({ c }: { c: Calc }) {
                         </div>
                       </td>
                       <td className="right nowrap">
-                        <b style={{ color: 'var(--idle)' }}>Available from {fmt(x.first, { wd: 1 })}</b>
+                        <b style={{ color: 'var(--idle-ink)' }}>Available from {fmt(x.first, { wd: 1 })}</b>
                       </td>
                     </tr>
                   ))}

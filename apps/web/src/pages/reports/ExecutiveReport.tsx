@@ -5,6 +5,7 @@
  * prints these report pages with the browser's own Save as PDF (P-46: no PDF library, full Unicode, no headless
  * browser on the server). Every export is audited.
  */
+import { readableInk } from '../../lib/ink';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmt } from '@pulse/core';
@@ -17,10 +18,12 @@ import { useViewState } from '../../lib/viewState';
 import icon from '../../assets/pulse-icon-96.png';
 import logo from '../../assets/zvky-logo.png';
 
+// Fills keep the fixed status colours; text drawn in a status colour uses the contrast-safe ink (P-54).
 const GREEN = '#2E9E5B',
   RED = '#CC3B33',
   ORANGE = '#E58A1F',
-  GREY = '#7C8596';
+  INK: Record<string, string> = { [GREEN]: '#237A48', [RED]: '#B8332C', [ORANGE]: '#9A5200' },
+  GREY = '#5F6879';
 
 interface Loaded {
   report: Report;
@@ -222,7 +225,8 @@ function Foot({ d }: { d: Loaded }) {
   );
 }
 
-const cellStyle = (w: ExecWeekCell) => (w.color ? { background: w.color, color: w.ink } : undefined);
+const cellStyle = (w: ExecWeekCell) =>
+  w.color ? { background: w.color, color: readableInk(w.color) } : undefined;
 
 function ReportPages({ d }: { d: Loaded }) {
   const r = d.report;
@@ -230,7 +234,7 @@ function ReportPages({ d }: { d: Loaded }) {
   const capMax = Math.max(1, ...r.capacity.map((w) => w.booked + w.idle + w.leave + w.notBooked));
   const card = (n: number, l: string, col?: string) => (
     <div>
-      <div className="n" style={col ? { color: col } : undefined}>
+      <div className="n" style={col ? { color: INK[col] ?? col } : undefined}>
         {n}
       </div>
       <div className="l">
@@ -255,7 +259,7 @@ function ReportPages({ d }: { d: Loaded }) {
         </div>
         {r.idleNow.length > 0 && (
           <div className="small">
-            <b style={{ color: RED }}>Idle now:</b> {r.idleNow.map((x) => x.name).join(', ')}
+            <b style={{ color: INK[RED] }}>Idle now:</b> {r.idleNow.map((x) => x.name).join(', ')}
           </div>
         )}
         <h3 style={{ marginTop: 20 }}>Capacity by week</h3>
@@ -282,10 +286,10 @@ function ReportPages({ d }: { d: Loaded }) {
                     {fmt(w.from)} – {fmt(w.to)}
                   </div>
                 </td>
-                <td className="right num" style={{ color: GREEN }}>
+                <td className="right num" style={{ color: INK[GREEN] }}>
                   <b>{w.booked}</b>
                 </td>
-                <td className="right num" style={{ color: RED }}>
+                <td className="right num" style={{ color: INK[RED] }}>
                   <b>{w.idle}</b>
                 </td>
                 <td className="right num">{w.leave}</td>
@@ -491,7 +495,7 @@ function ReportPages({ d }: { d: Loaded }) {
               {r.attention.map((x, i) => (
                 <tr key={i}>
                   <td style={{ width: 260 }}>
-                    <b style={x.sev === 'high' ? { color: RED } : undefined}>{x.title}</b>
+                    <b style={x.sev === 'high' ? { color: INK[RED] } : undefined}>{x.title}</b>
                     {x.who && <div className="small">{x.who}</div>}
                   </td>
                   <td className="small">{x.text}</td>

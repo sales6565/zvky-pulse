@@ -389,7 +389,7 @@ export function DashboardPage() {
                       </div>
                     </td>
                     <td className="right nowrap">
-                      <span className="tag" style={{ color: 'var(--idle)' }}>
+                      <span className="tag" style={{ color: 'var(--idle-ink)' }}>
                         Leaving on {fmt(r.exit, { wd: 1 })}
                       </span>
                     </td>

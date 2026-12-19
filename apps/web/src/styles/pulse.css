@@ -130,11 +130,11 @@ textarea.inp{height:auto;min-height:70px;padding:8px 10px;resize:vertical}
 .sw.idle{background:var(--idle)} .sw.training{background:var(--training)} .sw.leave{background:var(--hatch)} .sw.internal{background:var(--internal)} .sw.unplanned{border:1.5px dashed var(--ink-3)} .sw.off{background:var(--off)} .sw.na{background:repeating-linear-gradient(90deg,var(--off) 0 2px,transparent 2px 4px);border:1px solid var(--line)}
 .st{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px;white-space:nowrap}
 .st .ico{font-size:10px}
-.st.idle{color:var(--idle)} .st.training{color:var(--training)} .st.leave{color:var(--ink-2)} .st.internal{color:var(--internal)} .st.unplanned,.st.na{color:var(--ink-3)}
+.st.idle{color:var(--idle-ink)} .st.training{color:var(--training-ink)} .st.leave{color:var(--ink-2)} .st.internal{color:var(--internal)} .st.unplanned,.st.na{color:var(--ink-3)}
 .cchip{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%}
 .cchip .sw{width:10px;height:10px;border-radius:50%}
 .cchip span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.warnmark{color:var(--idle);font-weight:700}
+.warnmark{color:var(--idle-ink);font-weight:700}
 
 /* ---------- tables ---------- */
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -170,7 +170,7 @@ table.t th.sticky-c{z-index:3;background:var(--surface-2)}
 .kv .k{color:var(--ink-2);font-size:13px}
 .kv .v{font:600 18px/1 var(--f-disp)}
 .kv .v.big{font-size:30px}
-.kv.red .v{color:var(--idle)}
+.kv.red .v{color:var(--idle-ink)}
 @media (max-width:1100px){.kpis{grid-template-columns:1fr 1fr}.kpis>div:nth-child(2){border-right:0}.kpis>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 @media (max-width:560px){.kpis{grid-template-columns:1fr}.kpis>div{border-right:0;border-bottom:1px solid var(--line)}}
 .pulse{position:relative}
@@ -212,7 +212,7 @@ table.t th.sticky-c{z-index:3;background:var(--surface-2)}
 .cell.off{background:transparent;cursor:default}
 .cell.off:hover{transform:none;box-shadow:none}
 .cell.start{box-shadow:inset 3px 0 0 rgba(0,0,0,.28)}
-.cell.multi::after{content:"!";position:absolute;right:3px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;color:var(--idle);font-size:10px;display:grid;place-items:center;line-height:13px;text-align:center}
+.cell.multi::after{content:"!";position:absolute;right:3px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;color:var(--idle-ink);font-size:10px;display:grid;place-items:center;line-height:13px;text-align:center}
 .cell .pdot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7;margin-left:auto;flex:none}
 .week .cell{min-width:118px}
 .week th.wk,.week td.wk{min-width:34px;width:34px}
@@ -251,7 +251,7 @@ table.t th.sticky-c{z-index:3;background:var(--surface-2)}
 .stat-row>div{padding:10px 12px;border-right:1px solid var(--line)}
 .stat-row>div:last-child{border-right:0}
 .stat-row .n{font:600 22px/1.1 var(--f-disp)} .stat-row .l{font-size:11.5px;color:var(--ink-3);font-weight:600}
-.stat-row .red .n{color:var(--idle)} .stat-row .org .n{color:var(--training)}
+.stat-row .red .n{color:var(--idle-ink)} .stat-row .org .n{color:var(--training-ink)}
 
 /* ---------- drawers / modals ---------- */
 .scrim{position:fixed;inset:0;background:rgba(18,22,28,.42);z-index:80;opacity:0;animation:fade .2s forwards}
@@ -270,7 +270,7 @@ table.t th.sticky-c{z-index:3;background:var(--surface-2)}
 .pop{position:fixed;z-index:70;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);width:340px;max-width:94vw;padding:14px;animation:fade .12s}
 .pop h3{margin:0 0 2px}
 .conflict{border:1px solid var(--idle);background:var(--idle-bg);border-radius:10px;padding:12px 14px;margin:10px 0}
-.conflict h3{color:var(--idle);margin:0 0 6px}
+.conflict h3{color:var(--idle-ink);margin:0 0 6px}
 .note{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12.5px;color:var(--ink-2)}
 .note.warn{background:var(--training-bg);border-color:color-mix(in srgb,var(--training) 40%,transparent)}
 .picker{border:1px solid var(--line);border-radius:9px;max-height:320px;overflow:auto}
@@ -363,8 +363,8 @@ details.x .xb{padding:0 12px 12px}
 a.scard:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--line-2)}
 .scard-l{font-size:13px;font-weight:600;color:var(--ink-2)}
 .scard-n{font:600 34px/1.1 var(--f-disp);margin-top:6px}
-.scard.total::before{background:var(--ink)} .scard.booked::before{background:var(--booked)} .scard.booked .scard-n{color:var(--booked)}
-.scard.idle::before{background:var(--idle)} .scard.idle .scard-n{color:var(--idle)} .scard.training::before{background:var(--training)} .scard.training .scard-n{color:var(--training)}
+.scard.total::before{background:var(--ink)} .scard.booked::before{background:var(--booked)} .scard.booked .scard-n{color:var(--booked-ink)}
+.scard.idle::before{background:var(--idle)} .scard.idle .scard-n{color:var(--idle-ink)} .scard.training::before{background:var(--training)} .scard.training .scard-n{color:var(--training-ink)}
 .scard.leave::before{background:var(--hatch)} .scard.plain::before{display:none} .scard.plain{padding-left:16px}
 .scards>:nth-child(2){animation-delay:.04s}.scards>:nth-child(3){animation-delay:.08s}.scards>:nth-child(4){animation-delay:.12s}.scards>:nth-child(5){animation-delay:.16s}
 @media (max-width:900px){.scards{grid-template-columns:repeat(2,minmax(0,1fr))}.scards>.total{grid-column:1/-1}}
@@ -383,7 +383,7 @@ a.scard:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:v
 .w6-t{overflow:hidden;text-overflow:ellipsis}
 .w6.idle{background:var(--idle);color:#fff} .w6.training{background:var(--training);color:#fff} .w6.leave{background:var(--hatch);color:var(--ink)} .w6.internal{background:var(--internal);color:#fff}
 .w6.unplanned,.w6.na{background:transparent;border:1.5px dashed var(--line-2);color:var(--ink-3);font-weight:500} .w6.off{background:var(--off);color:var(--ink-3);font-weight:500}
-.w6-warn{position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;color:var(--idle);font-size:10px;font-weight:800;display:grid;place-items:center}
+.w6-warn{position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;color:var(--idle-ink);font-size:10px;font-weight:800;display:grid;place-items:center}
 .w6-d{display:flex;gap:2px;margin-top:3px}
 .w6-d .t{flex:1;height:4px;border-radius:2px;background:var(--line)}
 .w6-d .t.idle{background:var(--idle)} .w6-d .t.training{background:var(--training)} .w6-d .t.leave{background:var(--hatch)} .w6-d .t.internal{background:var(--internal)} .w6-d .t.off{background:var(--off)} .w6-d .t.unplanned,.w6-d .t.na{background:transparent;box-shadow:inset 0 0 0 1px var(--line-2)}
@@ -531,10 +531,10 @@ table.t tr.click td{transition:background .12s}
 .pchip i{width:8px;height:8px;border-radius:50%;background:var(--cc);flex:none}
 a.pchip:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.1)}
 .band{display:inline-flex;align-items:center;justify-content:center;align-self:center;height:20px;font-size:10.5px;font-weight:700;padding:0 8px;border-radius:10px;min-width:44px;flex:none}
-.band.full{background:color-mix(in srgb,var(--booked) 18%,transparent);color:var(--booked)}
-.band.high{background:color-mix(in srgb,var(--booked) 10%,transparent);color:var(--booked)}
+.band.full{background:color-mix(in srgb,var(--booked) 18%,transparent);color:var(--booked-ink)}
+.band.high{background:color-mix(in srgb,var(--booked) 10%,transparent);color:var(--booked-ink)}
 .band.part{background:var(--surface-2);color:var(--ink-2)}
-.band.low,.band.free{background:var(--idle-bg);color:var(--idle)}
+.band.low,.band.free{background:var(--idle-bg);color:var(--idle-ink)}
 @media (max-width:1100px){.load-row{grid-template-columns:1fr 1fr;}.load-row .lr-projects{grid-column:1/-1}}
 
 /* ---------- Pulse brand ---------- */
@@ -561,7 +561,7 @@ a.pchip:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.1)}
 .who-col.idle .who-h{background:var(--idle-bg)}
 .who-col.leave .who-h{background:var(--surface-2)}
 .who-big{font:600 32px/1 var(--f-disp);min-width:42px}
-.who-col.idle .who-big{color:var(--idle)} .who-col.leave .who-big{color:var(--ink-2)}
+.who-col.idle .who-big{color:var(--idle-ink)} .who-col.leave .who-big{color:var(--ink-2)}
 .who-h b{display:block;font-size:14.5px}
 .who-list{list-style:none;margin:0;padding:4px 0;max-height:360px;overflow:auto}
 .who-list li{display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;transition:background .12s}
@@ -569,7 +569,7 @@ a.pchip:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.1)}
 .who-list li>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}
 .who-list li>span:nth-child(2) b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who-r{display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:none}
-.who-n{font:600 17px/1 var(--f-disp)} .who-n.idle{color:var(--idle)}
+.who-n{font:600 17px/1 var(--f-disp)} .who-n.idle{color:var(--idle-ink)}
 .who-col.idle .who-list li{box-shadow:inset 3px 0 0 transparent}.who-col.idle .who-list li:hover{box-shadow:inset 3px 0 0 var(--idle)}
 
 /* ---------- bookings: controls, scrubber, filters, scrolling ---------- */
@@ -931,9 +931,9 @@ table.t tr.click:hover td,.bk-scroll table.t tr.click:hover td.sticky-c{backgrou
 
 
 /* ---------- executive report print / PDF (Phase 6, P-46) ---------- */
-.rep-foot{display:none;color:#7C8596;margin-top:14px;border-top:1px solid #E1E4E9;padding-top:6px}
+.rep-foot{display:none;color:#5F6879;margin-top:14px;border-top:1px solid #E1E4E9;padding-top:6px}
 @page{size:A4 landscape;margin:10mm 12mm 14mm}
-@page{@bottom-right{content:"ZVKY Pulse · Internal · Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#7C8596}}
+@page{@bottom-right{content:"ZVKY Pulse · Internal · Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#5F6879}}
 @media print{
   .backbtn{display:none!important}
   .rep-foot{display:block}
@@ -961,4 +961,17 @@ table.t tr.click:hover td,.bk-scroll table.t tr.click:hover td.sticky-c{backgrou
 @media (max-width:820px){.set-row{grid-template-columns:1fr}.set-grid{grid-template-columns:1fr}}
 /* Phase 7 (accessibility): the executive report pages are white "paper" in both themes, so they keep the light
    ink and line tokens — in dark mode the dark-theme greys made muted text unreadable on white (contrast < 3:1). */
-.rep-page{--canvas:#F3F4F6;--surface:#FFFFFF;--surface-2:#F7F8FA;--sunk:#EDEFF2;--ink:#161B26;--ink-2:#394254;--ink-3:#5F6879;--line:#E3E6EB;--line-2:#CED3DB;--accent:#8E1216;--accent-ink:#8E1216;color-scheme:light}
+.rep-page{--off:#E3E6EA;--booked-ink:#237A48;--idle-ink:#B8332C;--training-ink:#9A5200;--canvas:#F3F4F6;--surface:#FFFFFF;--surface-2:#F7F8FA;--sunk:#EDEFF2;--ink:#161B26;--ink-2:#394254;--ink-3:#5F6879;--line:#E3E6EB;--line-2:#CED3DB;--accent:#8E1216;--accent-ink:#8E1216;color-scheme:light}
+/* P-54 (2026-12-19): WCAG 2.2 AA contrast. Fills keep the fixed status colours; only text drawn in a status colour,
+   text drawn on a status fill, form-control borders and the dark focus ring change. Measurements:
+   docs/phase-8/CONTRAST.md. */
+:root{--booked-ink:#237A48;--idle-ink:#B8332C;--training-ink:#9A5200;--on-idle:#FFFFFF;--on-training:#1C2230;--on-internal:#FFFFFF;--ctl-line:#838B9A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--booked-ink:#3DB36D;--idle-ink:#EC6B62;--training-ink:#F09A35;--on-idle:#0E1116;--on-training:#1C2230;--on-internal:#1C2230;--ctl-line:#646D7D;--focus:#6F86F0;}}
+:root[data-theme="dark"]{--booked-ink:#3DB36D;--idle-ink:#EC6B62;--training-ink:#F09A35;--on-idle:#0E1116;--on-training:#1C2230;--on-internal:#1C2230;--ctl-line:#646D7D;--focus:#6F86F0;}
+.cell.idle,.w6.idle,.tlx-bar.idle{color:var(--on-idle)}
+.cell.training,.w6.training,.tlx-bar.training{color:var(--on-training)}
+.cell.internal,.w6.internal,.tlx-bar.internal{color:var(--on-internal)}
+.w6.off{color:var(--ink-2)}
+.cal th.wk.sel{background:var(--ink);color:var(--surface)}
+.inp,select.inp,textarea.inp{border-color:var(--ctl-line)}
+.rep-page .inp,.rep-page select.inp{border-color:#838B9A}

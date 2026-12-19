@@ -158,7 +158,7 @@ export function ResourcePage() {
           <span className="scard-l">Available from</span>
           <span
             className="scard-n"
-            style={{ fontSize: 22, ...(t.st === ST.IDLE ? { color: 'var(--idle)' } : {}) }}
+            style={{ fontSize: 22, ...(t.st === ST.IDLE ? { color: 'var(--idle-ink)' } : {}) }}
           >
             {free}
           </span>
@@ -226,7 +226,7 @@ export function ResourcePage() {
                           <span
                             className="tag"
                             title={String(x.ovReason)}
-                            style={{ color: 'var(--training)' }}
+                            style={{ color: 'var(--training-ink)' }}
                           >
                             {' '}
                             override

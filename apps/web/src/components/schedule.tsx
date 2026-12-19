@@ -4,6 +4,7 @@
  * cell popover (openCellPop) and a confirm-then-save runner for server writes that may answer
  * NEEDS_CONFIRMATION. All figures come from lib/calc.ts (one engine matrix). Display only.
  */
+import { readableInk } from '../lib/ink';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -18,7 +19,6 @@ import {
   segments,
   ST,
   statusAt,
-  textOn,
   WD,
   weekGrid,
   DAY,
@@ -300,7 +300,7 @@ export function SixWeekTable({
                         <td className="wcell" key={w.days[0]!.iso}>
                           <div
                             className={`w6 ${L.cls ?? ''}`}
-                            style={L.color ? { background: L.color, color: textOn(L.color) } : undefined}
+                            style={L.color ? { background: L.color, color: readableInk(L.color) } : undefined}
                             title={
                               L.text + (L.sub ? ' · ' + L.sub : '') + (w.mixed ? ' (part of the week)' : '')
                             }
@@ -533,7 +533,7 @@ export function Timeline(o: TimelineProps) {
                   style={{
                     left: x(s) + 1,
                     width: Math.max(3, w),
-                    ...(col ? { background: col, color: textOn(col) } : {}),
+                    ...(col ? { background: col, color: readableInk(col) } : {}),
                   }}
                   title={`${r.name}: ${sg.st === ST.WORK ? refLabel(c, sg.ref) : lbl} · ${fmt(sg.s)} – ${fmt(sg.e, { y: 1 })} (${plural(sg.days, 'working day')})`}
                   onClick={(ev) => {
@@ -677,7 +677,7 @@ export function DayCell({
     return (
       <div
         className={`cell${s.multi ? ' multi' : ''}${cont ? ' cont' : ''}${dim}`}
-        style={{ background: col, color: textOn(col) }}
+        style={{ background: col, color: readableInk(col) }}
         title={title}
         onClick={click}
         data-cell={`${rid}|${iso}`}

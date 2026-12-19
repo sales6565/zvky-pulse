@@ -498,7 +498,7 @@ function Preview({
   const c = pv.counts;
   const box = (n: number | undefined, l: string, red?: boolean) => (
     <div>
-      <div className="n" style={red && n ? { color: 'var(--idle)' } : undefined}>
+      <div className="n" style={red && n ? { color: 'var(--idle-ink)' } : undefined}>
         {n ?? 0}
       </div>
       <div className="l">{l}</div>
@@ -724,7 +724,7 @@ function Preview({
               {x.kept ? (
                 <span className="muted">— stays open</span>
               ) : (
-                <span style={{ color: 'var(--idle)' }}>— will be closed (bookings are kept)</span>
+                <span style={{ color: 'var(--idle-ink)' }}>— will be closed (bookings are kept)</span>
               )}
             </label>
           )}

@@ -177,7 +177,7 @@ export function AllocateDrawer({
     const conf = findConflicts(st, r.id, { s: f.s, e: f.e, t: engineT, pct: f.pct }, undefined);
     if (conf.length && WORK.has(engineT))
       return (
-        <span className="small" style={{ color: 'var(--idle)' }}>
+        <span className="small" style={{ color: 'var(--idle-ink)' }}>
           Busy · {label(conf[0]).slice(0, 26)}
         </span>
       );
@@ -310,7 +310,7 @@ export function AllocateDrawer({
             {ed && (
               <button
                 className="btn"
-                style={{ marginRight: 'auto', color: 'var(--idle)' }}
+                style={{ marginRight: 'auto', color: 'var(--idle-ink)' }}
                 disabled={busy}
                 onClick={cancelBooking}
               >
@@ -399,7 +399,7 @@ export function AllocateDrawer({
         </div>
         <div className="small muted">
           {working} working days · {f.e >= f.s ? iso2n(f.e) - iso2n(f.s) + 1 : 0} calendar days
-          {f.s < data.today && <b style={{ color: 'var(--idle)' }}> · includes past dates</b>}
+          {f.s < data.today && <b style={{ color: 'var(--idle-ink)' }}> · includes past dates</b>}
         </div>
         {!ed && (
           <div>
@@ -564,7 +564,11 @@ export function MappingTag({ r }: { r: Pick<BookingRange, 't' | 'p'> & { mp?: un
         ? ['project needs review', 'Mapped before Pulse recorded who chose the project — confirm it']
         : ['assign to project', 'Client-level booking: no project yet. Pulse never guesses one'];
   return (
-    <span className="tag" title={txt[1]} style={m === 'carried' ? undefined : { color: 'var(--training)' }}>
+    <span
+      className="tag"
+      title={txt[1]}
+      style={m === 'carried' ? undefined : { color: 'var(--training-ink)' }}
+    >
       {' '}
       {txt[0]}
     </span>

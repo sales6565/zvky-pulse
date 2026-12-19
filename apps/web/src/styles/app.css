@@ -106,18 +106,18 @@
   border: 1px solid var(--line);
 }
 .status-pill.active {
-  color: var(--booked);
+  color: var(--booked-ink);
   border-color: color-mix(in srgb, var(--booked) 40%, transparent);
 }
 .status-pill.invited {
   color: var(--ink-2);
 }
 .status-pill.disabled {
-  color: var(--idle);
+  color: var(--idle-ink);
   border-color: color-mix(in srgb, var(--idle) 40%, transparent);
 }
 .form-err {
-  color: var(--idle);
+  color: var(--idle-ink);
   font-size: 12.5px;
   margin-top: 8px;
 }
